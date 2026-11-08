@@ -1,34 +1,13 @@
-/*
- * 主页即简历。
- *
- * 本文件不写死任何个人内容。姓名、论文、项目、奖项都在 data/*.js 里，
- * index.html 用 script 标签载入，本文件从 window.HOMEPAGE.files 取用：
- *   1. 读取 data/site.js，得到默认语言、导航和章节清单；
- *   2. 按清单并行读取个人信息与各章节；
- *   3. 按章节的 type 交给下面的 RENDERERS 生成 DOM。
- *
- * 界面文案（语言、主题、计数、分区提示等）统一交给 layui i18n，见 UI 字典；
- * 语言菜单用 layui dropdown 渲染；数据里的中英双语字段用 T() 取值。
- *
- * 四种选择会记在 localStorage，刷新后仍生效：
- *   lang   中 / 英
- *   theme  浅色 / 深色
- *   ccf    是否把 CCF 计入分档
- *   rank   分区体系（cas / jcr / xr）
- *
- * 侧栏「CV (PDF)」调用 window.print()，由 style.css 的 @media print 排成 A4。
- */
 (function () {
   'use strict';
 
   var root = document.documentElement;
   var state = { data: null, lang: 'zh', rank: null, ccf: null, pubBody: null, pubSection: null };
 
-  /* 界面文案。layui i18n 的 key 前缀为 ui.，例如 ui.theme.light。 */
   var UI = {
     zh: {
       lang: { label: '语言' },
-      theme: { label: '主题', light: '浅色', dark: '深色' },
+      theme: { label: '主题', light: '浅色', dark: '深色', eye: '护眼' },
       nav: {
         label: '章节',
         research: '研究兴趣',
@@ -37,17 +16,18 @@
         publications: '代表性成果',
         service: '学术服务与荣誉'
       },
-      profile: { label: '个人资料', metrics: '主要指标' },
+      profile: { label: '个人资料', metrics: '主要指标', cv: '简历 PDF', contact: '联系我', copy: '复制邮箱', copied: '已复制', copyFailed: '无法自动复制，请选中邮箱复制' },
+      navigation: { top: '回到顶部' },
       error: { load: '无法加载 data/site.js。请确认它和本页在同一目录。' },
       ccf: { label: '是否使用 CCF', on: '使用 CCF', off: '不使用 CCF' },
       rank: { label: '分区体系', print: '分区体系：{name}' },
-      pub: { count: '{label} {n} 篇', countPlural: '{label} {n} 篇', sep: '；' },
+      pub: { count: '{label} {n} 篇', countPlural: '{label} {n} 篇', sep: '；', results: '共 {n} 篇', scholar: 'Google Scholar', dblp: 'DBLP', lookup: '搜索论文：{title}（{provider}，新窗口）' },
       print: { cv: 'CV', noCcf: ' · 不使用CCF' },
       footer: { updated: '最近更新：{date}' }
     },
     en: {
       lang: { label: 'Language' },
-      theme: { label: 'Theme', light: 'Light', dark: 'Dark' },
+      theme: { label: 'Theme', light: 'Light', dark: 'Dark', eye: 'Reading' },
       nav: {
         label: 'Sections',
         research: 'Research',
@@ -56,11 +36,12 @@
         publications: 'Publications',
         service: 'Service'
       },
-      profile: { label: 'Profile', metrics: 'Metrics' },
+      profile: { label: 'Profile', metrics: 'Metrics', cv: 'CV · PDF', contact: 'Contact me', copy: 'Copy email', copied: 'Copied', copyFailed: 'Select the email address to copy it manually' },
+      navigation: { top: 'Back to top' },
       error: { load: 'Cannot load data/site.js. Make sure it sits next to this page.' },
       ccf: { label: 'Use CCF', on: 'Use CCF', off: 'Do not use CCF' },
       rank: { label: 'Ranking system', print: 'Ranking: {name}' },
-      pub: { count: '{label} · {n} paper', countPlural: '{label} · {n} papers', sep: '; ' },
+      pub: { count: '{label} · {n} paper', countPlural: '{label} · {n} papers', sep: '; ', results: '{n} publications', scholar: 'Google Scholar', dblp: 'DBLP', lookup: 'Search for {title} ({provider}, new window)' },
       print: { cv: 'CV', noCcf: ' · no CCF' },
       footer: { updated: 'Last updated: {date}' }
     }
@@ -72,6 +53,7 @@
     orcid: '<circle cx="12" cy="12" r="9"/><path d="M9.2 8.6v7"/><circle cx="9.2" cy="6.9" r=".7" fill="currentColor" stroke="none"/><path d="M12.4 8.6h2.3a3.5 3.5 0 0 1 0 7h-2.3v-7Z"/>',
     cv: '<path d="M13.5 3H6.8A1.8 1.8 0 0 0 5 4.8v14.4A1.8 1.8 0 0 0 6.8 21h10.4a1.8 1.8 0 0 0 1.8-1.8V8.5L13.5 3Z"/><path d="M13.5 3v5.5H19"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>',
+    copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3"/>',
     mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="m4.5 7 7.5 5.5L19.5 7"/>'
   };
 
@@ -92,11 +74,11 @@
     return node;
   }
 
-  layui.use(['i18n'], function () {
+  layui.use(['i18n', 'layer'], function () {
     var $ = layui.$;
     var i18n = layui.i18n;
+    var layer = layui.layer;
 
-    /* 把界面文案挂到 layui 的语言表上，不覆盖组件内置的文案。 */
     var messages = i18n.config.messages || (i18n.config.messages = {});
     (messages['zh-CN'] = messages['zh-CN'] || {}).ui = UI.zh;
     (messages.en = messages.en || {}).ui = UI.en;
@@ -105,7 +87,6 @@
       return i18n.$t('ui.' + key, data);
     }
 
-    /* 数据里的中英双语字段：字符串原样返回，对象按当前语言取。 */
     function T(value) {
       if (value === null || value === undefined) return '';
       if (typeof value === 'string') return value;
@@ -117,7 +98,7 @@
     }
 
     function store(key, value) {
-      try { localStorage.setItem(key, value); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(key, value); } catch (e) {}
     }
 
     var navEl = document.getElementById('nav');
@@ -129,18 +110,55 @@
     var langSelect = document.getElementById('lang-toggle');
     var themeMeta = document.querySelector('meta[name="theme-color"]');
     var themeButtons = document.querySelectorAll('.theme-option');
+    var topbar = document.querySelector('.topbar');
+    var backToTop = document.getElementById('back-to-top');
 
-    /* ---------- Theme ---------- */
+    function syncHeaderHeight() {
+      root.style.setProperty('--header-height', topbar.getBoundingClientRect().height + 'px');
+    }
+
+    function readingPosition() {
+      if (!state.data || window.scrollY < 90) return { top: window.scrollY };
+      var limit = topbar.getBoundingClientRect().height + 20;
+      var candidates = contentEl.querySelectorAll('.section, [data-reading-key]');
+      var anchor = candidates[0];
+      Array.prototype.forEach.call(candidates, function (node) {
+        if (node.getBoundingClientRect().top <= limit) anchor = node;
+      });
+      return anchor ? { id: anchor.id, key: anchor.getAttribute('data-reading-key'), offset: anchor.getBoundingClientRect().top - limit } : { top: window.scrollY };
+    }
+
+    function restoreReading(position) {
+      syncHeaderHeight();
+      var anchor = position.id ? document.getElementById(position.id) : null;
+      if (position.key) {
+        Array.prototype.some.call(contentEl.querySelectorAll('[data-reading-key]'), function (node) {
+          if (node.getAttribute('data-reading-key') !== position.key) return false;
+          anchor = node;
+          return true;
+        });
+      }
+      var target = anchor ? window.scrollY + anchor.getBoundingClientRect().top - topbar.getBoundingClientRect().height - 20 - position.offset : position.top;
+      window.scrollTo({ top: Math.max(0, target || 0), behavior: 'instant' });
+      updateActive();
+    }
+
+    if (window.ResizeObserver) new ResizeObserver(function () { syncHeaderHeight(); updateActive(); }).observe(topbar);
+    window.addEventListener('resize', syncHeaderHeight);
+    syncHeaderHeight();
+    if (backToTop) backToTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
 
     function setTheme(theme) {
-      var next = theme === 'dark' ? 'dark' : 'light';
+      var next = ['light', 'dark', 'eye'].indexOf(theme) !== -1 ? theme : 'light';
       root.dataset.theme = next;
       store('theme', next);
 
       Array.prototype.forEach.call(themeButtons, function (button) {
         button.setAttribute('aria-pressed', String(button.dataset.themeValue === next));
       });
-      if (themeMeta) themeMeta.setAttribute('content', next === 'dark' ? '#0f1113' : '#ffffff');
+      if (themeMeta) themeMeta.setAttribute('content', getComputedStyle(root).getPropertyValue('--paper').trim());
     }
 
     Array.prototype.forEach.call(themeButtons, function (button) {
@@ -149,12 +167,8 @@
       });
     });
 
-    // 首屏的主题由 head 里的内联脚本先套上，这里把按钮状态和 theme-color 对齐。
     setTheme(root.dataset.theme);
 
-    /* ---------- Language ---------- */
-
-    /* 静态骨架上的 data-i18n / data-i18n-label 在这里填文案。 */
     function fillStaticText() {
       $('[data-i18n]').each(function () {
         $(this).text($t(this.getAttribute('data-i18n')));
@@ -165,17 +179,18 @@
     }
 
     function setLang(lang, persist) {
+      var position = readingPosition();
       state.lang = lang === 'en' ? 'en' : 'zh';
       root.dataset.lang = state.lang;
       root.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
       i18n.set({ locale: state.lang === 'zh' ? 'zh-CN' : 'en' });
       if (persist !== false) store('lang', state.lang);
-
       if (langSelect) langSelect.value = state.lang;
 
       fillStaticText();
       paintQuip();
       render();
+      restoreReading(position);
     }
 
     if (langSelect) {
@@ -184,21 +199,9 @@
       });
     }
 
-    /* ---------- Render: sidebar ---------- */
-
-    function roleParts(profile) {
-      var org = T(profile.org);
-      var title = T(profile.title);
-      if (org || title) return [org, title].filter(Boolean);
-      return String(T(profile.role) || '').split(/\s*·\s*/).filter(Boolean);
-    }
-
-    function roleLine(parts) {
+    function roleLine(profile) {
+      var parts = [T(profile.org), T(profile.title)].filter(Boolean);
       var node = el('p', { class: 'role' });
-      if (parts.length < 2) {
-        node.textContent = parts[0] || '';
-        return node;
-      }
       parts.forEach(function (part) {
         node.appendChild(el('span', { class: 'role-line', text: part }));
       });
@@ -220,7 +223,7 @@
       var main = el('div', { class: 'side-main' });
       var identity = el('div', { class: 'identity' });
       identity.appendChild(el('h1', { text: T(p.name) }));
-      identity.appendChild(roleLine(roleParts(p)));
+      identity.appendChild(roleLine(p));
       main.appendChild(identity);
 
       var metrics = el('dl', { class: 'metrics', 'aria-label': $t('profile.metrics') });
@@ -234,13 +237,11 @@
 
       var contacts = el('ul', { class: 'side-contact' });
       (p.contacts || []).forEach(function (contact) {
-        if (contact.action === 'print-cv') return;
         var node = el('a', { href: contact.href });
         if (contact.external) {
           node.setAttribute('target', '_blank');
           node.setAttribute('rel', 'noopener');
         }
-
         node.innerHTML = icon(contact.icon) + '<span></span>';
         node.querySelector('span').textContent = T(contact.label);
 
@@ -249,25 +250,59 @@
         contacts.appendChild(item);
       });
 
-      var printItem = el('li');
-      var printBtn = el('button', { class: 'cv-print', type: 'button', 'aria-label': 'CV (PDF)' });
+      var actions = el('div', { class: 'profile-actions' });
+      var printBtn = el('button', { class: 'profile-action action-primary cv-print', type: 'button' });
       printBtn.addEventListener('click', function () { window.print(); });
-      printBtn.innerHTML = icon('cv') + '<span>CV (PDF)</span>';
-      printItem.appendChild(printBtn);
-      contacts.appendChild(printItem);
+      printBtn.innerHTML = icon('cv');
+      printBtn.appendChild(el('span', { text: $t('profile.cv') }));
+      actions.appendChild(printBtn);
+      if (p.collaboration && p.collaboration.email) {
+        var contactBtn = el('a', { class: 'profile-action action-secondary', href: 'mailto:' + p.collaboration.email });
+        contactBtn.innerHTML = icon('mail');
+        contactBtn.appendChild(el('span', { text: $t('profile.contact') }));
+        actions.appendChild(contactBtn);
+      }
+      main.appendChild(actions);
       main.appendChild(contacts);
 
       if (p.collaboration) {
         var card = el('section', { class: 'side-block side-card' });
         card.appendChild(el('p', { class: 'card-title', text: T(p.collaboration.title) }));
         card.appendChild(el('p', { class: 'card-text', text: T(p.collaboration.text) }));
-        var mail = el('a', {
-          class: 'card-link',
-          href: 'mailto:' + p.collaboration.email
-        });
+        var mail = el('a', { class: 'card-link', href: 'mailto:' + p.collaboration.email });
         mail.innerHTML = icon('mail') + '<span></span>';
         mail.querySelector('span').textContent = p.collaboration.email;
-        card.appendChild(mail);
+        var emailRow = el('div', { class: 'email-row' });
+        emailRow.appendChild(mail);
+        if (p.collaboration.email) {
+          var copyButton = el('button', { class: 'email-copy', type: 'button', 'aria-label': $t('profile.copy'), title: $t('profile.copy'), html: icon('copy') });
+          var feedback = el('span', { class: 'copy-feedback', role: 'status', 'aria-live': 'polite' });
+          var feedbackTimer;
+          copyButton.addEventListener('click', function () {
+            clearTimeout(feedbackTimer);
+            feedback.textContent = '';
+            copyButton.disabled = true;
+            var copying = navigator.clipboard && navigator.clipboard.writeText
+              ? navigator.clipboard.writeText(p.collaboration.email)
+              : Promise.reject(new Error('Clipboard unavailable'));
+            copying.then(function () {
+              layer.msg($t('profile.copied'), { time: 500 });
+            }).catch(function () {
+              var selection = window.getSelection();
+              var range = document.createRange();
+              range.selectNodeContents(mail.querySelector('span'));
+              selection.removeAllRanges();
+              selection.addRange(range);
+              feedback.textContent = $t('profile.copyFailed');
+            }).then(function () {
+              copyButton.disabled = false;
+              feedbackTimer = setTimeout(function () { feedback.textContent = ''; }, 4000);
+            });
+          });
+          emailRow.appendChild(copyButton);
+          card.appendChild(emailRow);
+          card.appendChild(feedback);
+        } else card.appendChild(emailRow);
         main.appendChild(card);
       }
 
@@ -281,12 +316,6 @@
         sidebarEl.appendChild(meta);
         tickClock();
       }
-    }
-
-    /* ---------- Render: sections ---------- */
-
-    function sectionHead(section) {
-      return el('h2', { text: T(section.title) });
     }
 
     function bodyWrap() {
@@ -308,7 +337,6 @@
       return body;
     }
 
-    /* 开始时间近的在前。写不成日期的排到最后。 */
     function timeValue(text, part) {
       var raw = String(text || '').trim();
       if (!raw) return null;
@@ -319,18 +347,15 @@
     }
 
     function byTime(a, b) {
-      var startA = timeValue(a.date, 0);
-      var startB = timeValue(b.date, 0);
-      if (startA == null && startB == null) return 0;
-      if (startA == null) return 1;
-      if (startB == null) return -1;
-      if (startA !== startB) return startB - startA;
-      var endA = timeValue(a.date, 1);
-      var endB = timeValue(b.date, 1);
-      if (endA == null && endB == null) return 0;
-      if (endA == null) return 1;
-      if (endB == null) return -1;
-      return endB - endA;
+      for (var part = 0; part < 2; part++) {
+        var valueA = timeValue(a.date, part);
+        var valueB = timeValue(b.date, part);
+        if (valueA == null && valueB == null) return 0;
+        if (valueA == null) return 1;
+        if (valueB == null) return -1;
+        if (valueA !== valueB) return valueB - valueA;
+      }
+      return 0;
     }
 
     function renderTimeline(section) {
@@ -407,9 +432,6 @@
       return body;
     }
 
-    /*
-     * 打印时把 document.title 改成「姓名 - CV - 分区」，多数浏览器会把它当作建议文件名。
-     */
     var titleBeforePrint = '';
 
     function printTitle() {
@@ -432,22 +454,11 @@
 
     function rankSystemLabel(section) {
       var found = null;
-
       ((section.rank || {}).systems || []).forEach(function (system) {
         if (system.key === state.rank) found = system;
       });
-
       return found ? T(found.label) : '';
     }
-
-    /*
-     * 论文分档。
-     * 论文是一条扁平列表。ccf 与 rank 都写在论文上；rank 可写数字或按体系写对象。
-     * 打开 CCF 时收成两档，关掉后按当前体系的分区各排一节。
-     * 档内顺序：在投（Major Revision）最后；其余先按本人作者位置，再按出版年，近的在前。没有年份的（Just Accepted）排在同类最前。
-     * 完整规则见 README。
-     */
-    var CCF_RANK = { A: 1, B: 2, C: 3 };
 
     var BUCKETS = {
       1: { zh: 'CCF-A / 一区', en: 'CCF-A / Q1' },
@@ -459,34 +470,11 @@
       2: { zh: '二区', en: 'Q2' }
     };
 
-    /* 只收录一区和二区。3、4 以及空值都不进列表。 */
     function zoneRank(zone) {
       var value = Number(zone);
       return value === 1 || value === 2 ? value : 9;
     }
 
-    function ccfRank(group) {
-      var letter = (group.ccf || '').trim().slice(-1).toUpperCase();
-      return CCF_RANK[letter] || 9;
-    }
-
-    /* 论文上的 ccf：1 是 A，2 是 B。没写时再看旧数据里分组上的 CCF。 */
-    function paperCcf(group, item) {
-      var value = item && item.ccf;
-      if (value === 1 || value === 2) return value;
-      if (group && group.ccf) {
-        var base = ccfRank(group);
-        if (base === 1 || base === 2) return base;
-      }
-      return 0;
-    }
-
-    /*
-     * none：没写 rank，使用 CCF 时跟着分组走。
-     * missing：写了分区对象，但当前体系是空的（例如新锐被置空），当前体系下不显示。
-     * drop：当前体系写了三区、四区或其他无效值，不显示。
-     * zone：当前体系是一区或二区。
-     */
     function currentZone(item) {
       var rank = item ? item.rank : null;
       if (rank === null || rank === undefined) return { state: 'none' };
@@ -501,30 +489,16 @@
       return value < 9 ? { state: 'zone', value: value } : { state: 'drop' };
     }
 
-    function sectionPapers(section) {
-      if (Array.isArray(section.items)) {
-        return section.items.map(function (item) { return { group: null, item: item }; });
-      }
-      var list = [];
-      (section.groups || []).forEach(function (group) {
-        (group.items || []).forEach(function (item) {
-          list.push({ group: group, item: item });
-        });
-      });
-      return list;
-    }
-
-    function itemBucket(group, item) {
+    function itemBucket(item) {
       var zone = currentZone(item);
       if (zone.state === 'drop' || zone.state === 'missing') return 0;
-      var ccf = paperCcf(group, item);
+      var ccf = item && (item.ccf === 1 || item.ccf === 2) ? item.ccf : 0;
       if (!state.ccf) return zone.state === 'zone' ? zone.value : 0;
       if (zone.state === 'zone') {
         if (!ccf) return zone.value;
-        var best = Math.min(ccf, zone.value);
-        return best === 1 ? 1 : 2;
+        return Math.min(ccf, zone.value) === 1 ? 1 : 2;
       }
-      return ccf === 1 || ccf === 2 ? ccf : 0;
+      return ccf;
     }
 
     function bucketLabel(section, bucket) {
@@ -546,7 +520,6 @@
 
     function noteCounts(section, buckets) {
       var parts = [];
-
       bucketKeys(buckets).forEach(function (bucket) {
         var count = buckets[bucket].length;
         if (!count) return;
@@ -555,7 +528,6 @@
           n: count
         }));
       });
-
       return parts.join($t('pub.sep'));
     }
 
@@ -607,14 +579,12 @@
 
     function itemOrder(section, item) {
       if (/major\s+revision/i.test(item.venue || '')) return 3;
-
       var index = selfIndex(section, item);
       if (index === 0) return 0;
       if (index > 0) return 1;
       return 2;
     }
 
-    /* 出处里的四位年份。Just Accepted、Major Revision 没有年份。 */
     function pubYear(item) {
       var match = String(item.venue || '').match(/\b(?:19|20)\d{2}\b/);
       return match ? Number(match[0]) : null;
@@ -670,9 +640,7 @@
     function buildCcfSelect(section) {
       var cfg = (section.rank || {}).ccf || {};
       var wrap = el('span', { class: 'ccf-select' });
-      var select = el('select', {
-        'aria-label': cfg.label ? T(cfg.label) : $t('ccf.label')
-      });
+      var select = el('select', { 'aria-label': cfg.label ? T(cfg.label) : $t('ccf.label') });
 
       ccfOptions(section).forEach(function (option) {
         var use = option.use !== false;
@@ -739,10 +707,27 @@
       var list = el('ol', { class: 'pubs' });
 
       sortItems(section, items).forEach(function (item) {
-        var entry = el('li');
+        var entry = el('li', { 'data-reading-key': 'pub:' + item.title });
         entry.appendChild(el('p', { class: 'pub-title', text: item.title }));
         entry.appendChild(el('p', { class: 'pub-authors', html: renderAuthors(section, item) }));
-        entry.appendChild(el('p', { class: 'pub-venue', text: item.venue }));
+        var venue = el('p', { class: 'pub-venue' });
+        venue.appendChild(el('span', { class: 'pub-venue-text', text: item.venue }));
+        var lookups = el('span', { class: 'pub-lookups' });
+        [
+          { key: 'scholar', url: 'https://scholar.google.com/scholar?q=' },
+          { key: 'dblp', url: 'https://dblp.org/search?q=' }
+        ].forEach(function (provider) {
+          var lookup = el('a', {
+            href: provider.url + encodeURIComponent(item.title || ''),
+            target: '_blank', rel: 'noopener noreferrer',
+            'aria-label': $t('pub.lookup', { title: item.title, provider: $t('pub.' + provider.key) })
+          });
+          lookup.appendChild(el('span', { class: provider.key === 'scholar' ? 'lookup-full' : '', text: $t('pub.' + provider.key) + ' ↗' }));
+          if (provider.key === 'scholar') lookup.appendChild(el('span', { class: 'lookup-short', 'aria-hidden': 'true', text: 'Scholar ↗' }));
+          lookups.appendChild(lookup);
+        });
+        venue.appendChild(lookups);
+        entry.appendChild(venue);
         list.appendChild(entry);
       });
 
@@ -757,7 +742,6 @@
       return body;
     }
 
-    /* 没手动选过时用 rank.ccf.default，缺省为使用 CCF。 */
     function resolveCcf(section) {
       if (state.ccf === true || state.ccf === false) return;
       var cfg = section.rank && section.rank.ccf;
@@ -781,13 +765,7 @@
       resolveRank(section);
       resolveCcf(section);
 
-      var buckets = { 1: [], 2: [] };
-
-      sectionPapers(section).forEach(function (entry) {
-        var bucket = itemBucket(entry.group, entry.item);
-        if (!bucket) return;
-        buckets[bucket].push(entry.item);
-      });
+      var buckets = publicationBuckets(section);
 
       var bar = el('div', { class: 'pub-bar' });
       var note = el('p', { class: 'note', html: T(section.note) });
@@ -813,21 +791,30 @@
       bar.appendChild(switches);
 
       body.appendChild(bar);
-
+      body.appendChild(el('p', {
+        class: 'pub-result-count', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true',
+        text: $t('pub.results', { n: buckets[1].length + buckets[2].length })
+      }));
+      var results = el('div', { class: 'pub-results' });
+      body.appendChild(results);
       bucketKeys(buckets).forEach(function (bucket) {
         if (!buckets[bucket].length) return;
-
         var heading = el('h3', { class: 'group' });
         heading.appendChild(document.createTextNode(bucketLabel(section, bucket)));
-        heading.appendChild(el('span', {
-          class: 'print-only',
-          text: ' · ' + buckets[bucket].length + (state.lang === 'zh' ? ' 篇' : (buckets[bucket].length === 1 ? ' paper' : ' papers'))
-        }));
-        body.appendChild(heading);
-        body.appendChild(pubList(section, buckets[bucket]));
+        heading.appendChild(el('span', { class: 'group-count', text: ' · ' + buckets[bucket].length }));
+        results.appendChild(heading);
+        results.appendChild(pubList(section, buckets[bucket]));
       });
-
       return body;
+    }
+
+    function publicationBuckets(section) {
+      var buckets = { 1: [], 2: [] };
+      (section.items || []).forEach(function (item) {
+        var bucket = itemBucket(item);
+        if (bucket) buckets[bucket].push(item);
+      });
+      return buckets;
     }
 
     function renderService(section) {
@@ -851,7 +838,6 @@
       return body;
     }
 
-    /* sections[].type 必须是这里的键。新版式在此加函数；只调整现有章节则改 site.js。 */
     var RENDERERS = {
       interests: renderInterests,
       timeline: renderTimeline,
@@ -866,7 +852,7 @@
 
       (state.data.sections || []).forEach(function (section) {
         var node = el('section', { class: 'section', id: section.id });
-        node.appendChild(sectionHead(section));
+        node.appendChild(el('h2', { text: T(section.title) }));
 
         var renderer = RENDERERS[section.type];
         if (renderer) node.appendChild(renderer(section));
@@ -875,14 +861,15 @@
       });
     }
 
-    /* ---------- Render: footer ---------- */
-
-    /* 页脚「最近更新」不进数据文件，按打开页面时的日期生成。 */
     function updatedLine() {
-      var now = new Date();
-      var year = now.getFullYear();
-      var month = now.getMonth();
-      var day = now.getDate();
+      var raw = state.data.site && state.data.site.updatedAt;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(raw || '')) return '';
+      var parts = raw.split('-').map(Number);
+      var year = parts[0];
+      var month = parts[1] - 1;
+      var day = parts[2];
+      var check = new Date(Date.UTC(year, month, day));
+      if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month || check.getUTCDate() !== day) return '';
       var date = state.lang === 'zh'
         ? year + ' 年 ' + (month + 1) + ' 月 ' + day + ' 日'
         : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][month] + ' ' + day + ', ' + year;
@@ -891,12 +878,13 @@
 
     function renderFooter() {
       var year = String(new Date().getFullYear());
-
       if (copyrightEl) copyrightEl.textContent = '© ' + year + ' HomePage · CV';
-      if (updatedEl) updatedEl.textContent = updatedLine();
+      if (updatedEl) {
+        updatedEl.textContent = updatedLine();
+        updatedEl.hidden = !updatedEl.textContent;
+      }
     }
 
-    /* 标签页标题来自网站设置里的 site.title，不随语言切换。打印时 beforeprint 会临时改成带分区的文件名。 */
     function applyHead() {
       var profile = state.data.profile || {};
       var name = profile.name || {};
@@ -913,6 +901,14 @@
 
       var author = document.querySelector('meta[name="author"]');
       if (author && (en || zh)) author.setAttribute('content', en || zh);
+      ['og:title', 'twitter:title'].forEach(function (key) {
+        var meta = document.querySelector('meta[property="' + key + '"], meta[name="' + key + '"]');
+        if (meta) meta.setAttribute('content', document.title);
+      });
+      ['og:description', 'twitter:description'].forEach(function (key) {
+        var meta = document.querySelector('meta[property="' + key + '"], meta[name="' + key + '"]');
+        if (meta) meta.setAttribute('content', T(state.data.intro));
+      });
     }
 
     function render() {
@@ -923,8 +919,6 @@
       renderFooter();
       updateActive();
     }
-
-    /* ---------- Clock ---------- */
 
     function tickClock() {
       var nodes = document.querySelectorAll('.local-time');
@@ -952,9 +946,8 @@
 
     window.setInterval(tickClock, 30000);
 
-    /* ---------- Nav highlight ---------- */
-
     function updateActive() {
+      if (backToTop) backToTop.hidden = window.scrollY < 500;
       var links = Array.prototype.slice.call(navEl.querySelectorAll('a'));
       var sections = links
         .map(function (link) { return document.getElementById(link.getAttribute('href').slice(1)); })
@@ -963,13 +956,14 @@
       if (!sections.length) return;
 
       if (window.scrollY < 90) {
-        links.forEach(function (link) { link.classList.remove('active'); });
+        links.forEach(function (link) { link.classList.remove('active'); link.removeAttribute('aria-current'); });
         return;
       }
 
       var current = sections[0];
+      var threshold = topbar.getBoundingClientRect().height + 32;
       sections.forEach(function (section) {
-        if (section.getBoundingClientRect().top <= 140) current = section;
+        if (section.getBoundingClientRect().top <= threshold) current = section;
       });
 
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) {
@@ -977,7 +971,18 @@
       }
 
       links.forEach(function (link) {
-        link.classList.toggle('active', link.getAttribute('href') === '#' + current.id);
+        var active = link.getAttribute('href') === '#' + current.id;
+        var changed = active && !link.classList.contains('active');
+        link.classList.toggle('active', active);
+        if (changed && navEl.scrollWidth > navEl.clientWidth) {
+          var navRect = navEl.getBoundingClientRect();
+          var linkRect = link.getBoundingClientRect();
+          if (linkRect.left < navRect.left || linkRect.right > navRect.right) {
+            navEl.scrollTo({ left: navEl.scrollLeft + linkRect.left - navRect.left - (navRect.width - linkRect.width) / 2, behavior: 'instant' });
+          }
+        }
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
       });
     }
 
@@ -991,10 +996,9 @@
       });
     }, { passive: true });
 
-    /* ---------- Widgets ---------- */
-
     var quipEl = document.getElementById('quip');
     var quipText = '';
+    var DEFAULT_QUIP = 'https://v1.hitokoto.cn/?c=d&c=i&c=k&min_length=12&max_length=16&encode=json';
 
     function paintQuip() {
       if (!quipEl) return;
@@ -1002,10 +1006,6 @@
       quipEl.hidden = !show;
       quipEl.textContent = show ? quipText : '';
     }
-
-    /* 顶栏短句。site.quip 为 false 或 "" 时不请求；true 用默认一言接口；写成 URL 则请求该地址。
-       只在中文界面显示。接口失败就空着，不影响正文。 */
-    var DEFAULT_QUIP = 'https://v1.hitokoto.cn/?c=d&c=i&c=k&min_length=12&max_length=16&encode=json';
 
     function loadQuip() {
       var quip = state.data && state.data.site && state.data.site.quip;
@@ -1022,12 +1022,9 @@
           quipText = '「' + data.hitokoto + '」';
           paintQuip();
         })
-        .catch(function () { /* ignore */ });
+        .catch(function () {});
     }
 
-    /* ---------- Boot ---------- */
-
-    /* 数据由 index.html 里的 script 标签预加载，直接读 window.HOMEPAGE.files。 */
     function loadJSON(path) {
       var files = window.HOMEPAGE && window.HOMEPAGE.files;
       if (!files || !Object.prototype.hasOwnProperty.call(files, path)) {
@@ -1067,7 +1064,6 @@
     loadSite()
       .then(function (data) {
         state.data = data;
-        /* 用户没手动选过语言时，用 site.defaultLang 覆盖首屏兜底值。 */
         var fallback = data.site && data.site.defaultLang;
         if (!savedLang && (fallback === 'zh' || fallback === 'en') && fallback !== state.lang) {
           setLang(fallback);

@@ -1,20 +1,3 @@
-/* ============================================================
-   主页即简历。一份样式同时管屏幕和 PDF。
-
-   屏幕上的颜色、字体、版心都集中在下面的 :root。
-   深色模式只覆盖同名变量，见 [data-theme="dark"]。
-   简历不另做模板：文件末尾的 @media print 在打印时把同一页面排成 A4。
-   换内容改 data/，不用改这个文件。
-   ============================================================ */
-
-/*
-  想改外观，优先改这些变量：
-    --paper / --ink / --muted   背景、正文、次要文字
-    --link                      链接
-    --serif / --sans            衬线（标题）与无衬线（正文）
-    --max                       版心宽度
-  打印用的强调色 --accent 不在这里，定义在 @media print 内。
-*/
 :root {
   --paper: #ffffff;
   --ink: #16181d;
@@ -30,11 +13,6 @@
   --sans: "Inter", "Segoe UI", "Helvetica Neue", Helvetica, Arial,
     "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC",
     sans-serif;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-6: 24px;
-  --space-8: 32px;
   --max: 1100px;
   color-scheme: light;
 }
@@ -98,12 +76,6 @@ p { text-wrap: pretty; }
   outline-offset: 3px;
 }
 
-/*
-  版心用 layui-container。大屏上组件自己会放到 1150 / 1330，
-  这里用 --max 封顶，简历的行宽保持原来的阅读宽度。
-  列间距来自 layui-col-space32（左右各 16px）。负外边距会把
-  最外侧拉回容器边缘，所以只消掉上下的那一截。
-*/
 .layui-container { max-width: var(--max); }
 
 .layout.layui-col-space32,
@@ -118,7 +90,6 @@ p { text-wrap: pretty; }
   padding-bottom: 0;
 }
 
-/* ---------- Layout ---------- */
 .layout { padding-top: 34px; }
 
 .sidebar {
@@ -131,7 +102,6 @@ p { text-wrap: pretty; }
   align-items: start;
 }
 
-/* 屏幕上拆开，子项仍参加侧栏网格。打印时收成姓名旁边的一块。 */
 .side-main { display: contents; }
 
 .portrait {
@@ -167,15 +137,6 @@ p { text-wrap: pretty; }
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: .02em;
-}
-
-.latin {
-  margin: 3px 0 0;
-  font-family: var(--sans);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: .16em;
-  color: var(--faint);
 }
 
 .role {
@@ -226,8 +187,7 @@ p { text-wrap: pretty; }
   line-height: 2;
 }
 
-.side-contact a,
-.side-contact .cv-print {
+.side-contact a {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -254,42 +214,12 @@ p { text-wrap: pretty; }
 }
 
 .side-contact a:hover,
-.side-contact .cv-print:hover { color: var(--ink); }
-
-.side-contact a:hover svg,
-.side-contact .cv-print:hover svg { color: var(--ink); }
+.side-contact a:hover svg { color: var(--ink); }
 
 .side-block {
   margin-top: 20px;
   padding-top: 13px;
   border-top: 1px solid var(--rule);
-}
-
-.side-title {
-  margin: 0 0 8px;
-  font-family: var(--serif);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: .06em;
-}
-
-.side-news {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-
-.side-news li + li { margin-top: 6px; }
-
-.news-date {
-  display: block;
-  font-size: 11px;
-  letter-spacing: .03em;
-  color: var(--faint);
-  font-variant-numeric: tabular-nums;
 }
 
 .side-card {
@@ -412,23 +342,6 @@ p { text-wrap: pretty; }
   text-underline-offset: 3px;
 }
 
-.theme-link {
-  margin-top: 18px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--faint);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.theme-link:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 .controls {
   display: flex;
   align-items: center;
@@ -436,7 +349,6 @@ p { text-wrap: pretty; }
   font-size: 12.5px;
 }
 
-/* language: native select */
 .lang-select,
 .ccf-select {
   position: relative;
@@ -489,7 +401,6 @@ p { text-wrap: pretty; }
   color: var(--ink);
 }
 
-/* theme: capsule segmented switch */
 .theme-switch {
   position: relative;
   display: inline-flex;
@@ -503,13 +414,14 @@ p { text-wrap: pretty; }
   top: 2px;
   bottom: 2px;
   left: 2px;
-  width: calc(50% - 2px);
+  width: calc((100% - 4px) / 3);
   border-radius: 999px;
   background: var(--ink);
   transition: transform .22s ease;
 }
 
 [data-theme="dark"] .theme-switch-thumb { transform: translateX(100%); }
+[data-theme="eye"] .theme-switch-thumb { transform: translateX(200%); }
 
 .theme-option {
   position: relative;
@@ -529,8 +441,7 @@ p { text-wrap: pretty; }
 
 .theme-option:hover { color: var(--ink); }
 
-.theme-option[aria-pressed="true"] { color: var(--paper); }
-
+.theme-option[aria-pressed="true"],
 .theme-option[aria-pressed="true"]:hover { color: var(--paper); }
 
 .lede {
@@ -550,7 +461,6 @@ p { text-wrap: pretty; }
   color: var(--muted);
 }
 
-/* ---------- Content sections ---------- */
 .content { min-width: 0; }
 
 .section {
@@ -573,7 +483,6 @@ p { text-wrap: pretty; }
 
 .section-body { min-width: 0; }
 
-/* ---------- Research interests ---------- */
 .interests { margin: 0; }
 
 .interest {
@@ -601,7 +510,6 @@ p { text-wrap: pretty; }
   text-align: right;
 }
 
-/* ---------- Experience / projects ---------- */
 .rows {
   margin: 0;
   padding: 0;
@@ -633,28 +541,12 @@ p { text-wrap: pretty; }
   line-height: 1.6;
 }
 
-.place {
-  margin-left: 8px;
-  font-size: 12.5px;
-  font-weight: 400;
-  color: var(--faint);
-}
-
-.what { display: block; }
-
 #experience .what {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 2px 16px;
-}
-
-.secondary {
-  margin: 2px 0 0;
-  font-size: 13.5px;
-  line-height: 1.7;
-  color: var(--muted);
 }
 
 .duty {
@@ -671,10 +563,6 @@ p { text-wrap: pretty; }
   text-align: right;
   color: var(--muted);
   white-space: nowrap;
-}
-
-.secondary a {
-  color: var(--link);
 }
 
 .project-meta {
@@ -696,9 +584,8 @@ p { text-wrap: pretty; }
   white-space: nowrap;
 }
 
-/* ---------- Publications ---------- */
 .note {
-  margin: 0 0 var(--space-4);
+  margin: 0 0 16px;
   font-size: 12.3px;
   line-height: 1.7;
   letter-spacing: .01em;
@@ -710,13 +597,7 @@ p { text-wrap: pretty; }
   font-weight: 400;
 }
 
-.note-count {
-  margin-left: 12px;
-  padding-left: 12px;
-  border-left: 1px solid var(--rule);
-  color: var(--muted);
-}
-
+.note-count,
 .note-rank {
   margin-left: 12px;
   padding-left: 12px;
@@ -724,7 +605,6 @@ p { text-wrap: pretty; }
   color: var(--muted);
 }
 
-/* 屏幕上隐藏。打印时显示，用来标出本次简历采用的分区体系。 */
 .print-only { display: none; }
 
 .pub-bar {
@@ -733,7 +613,7 @@ p { text-wrap: pretty; }
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  margin-bottom: var(--space-4);
+  margin-bottom: 16px;
 }
 
 .pub-bar .note { margin-bottom: 0; }
@@ -799,9 +679,6 @@ p { text-wrap: pretty; }
   letter-spacing: .06em;
 }
 
-.pub-bar + .group { margin-top: 0; }
-
-/* 论文序号 [1] [2] … 由计数器生成，跨分组连续，JSON 里不要手写编号。 */
 #publications .section-body { counter-reset: pub; }
 
 .pubs {
@@ -865,7 +742,6 @@ p { text-wrap: pretty; }
   color: var(--faint);
 }
 
-/* ---------- Service ---------- */
 .service-cols {
   display: flex;
   align-items: flex-start;
@@ -894,17 +770,10 @@ p { text-wrap: pretty; }
   color: var(--muted);
 }
 
-/* layui.css 会把 li 的列表符号清掉，学术服务这一列要留圆点。 */
 .service-cols li { list-style: disc; }
 
 .service-cols li + li { margin-top: 2px; }
 
-.service-cols strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-/* ---------- Footer ---------- */
 .site-footer {
   margin-top: 10px;
   border-top: 1px solid var(--rule);
@@ -963,15 +832,9 @@ p { text-wrap: pretty; }
     align-self: start;
   }
 
-  .latin { margin-top: 4px; }
-
-  .metrics {
-    grid-column: 1 / -1;
-    margin-top: 18px;
-  }
+  .metrics { margin-top: 18px; }
 
   .side-contact {
-    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     gap: 2px 18px;
@@ -981,19 +844,7 @@ p { text-wrap: pretty; }
 
   .side-contact li { display: flex; }
 
-  .side-block,
-  .side-meta {
-    grid-column: 1 / -1;
-    margin-top: 20px;
-  }
-
-  .side-news {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 24px;
-  }
-
-  .side-news li + li { margin-top: 0; }
+  .side-meta { margin-top: 20px; }
 
   .content-nav {
     gap: 4px 16px;
@@ -1033,11 +884,7 @@ p { text-wrap: pretty; }
     gap: 1px;
   }
 
-  .amount {
-    margin-left: 0;
-    text-align: left;
-  }
-
+  .amount,
   .advisor {
     margin-left: 0;
     text-align: left;
@@ -1065,11 +912,10 @@ p { text-wrap: pretty; }
 @media (max-width: 460px) {
   .layui-container { width: calc(100% - 36px); }
 
-  .sidebar { margin-bottom: 24px; }
-
   .sidebar {
     grid-template-columns: minmax(0, 1fr) 82px;
     column-gap: 16px;
+    margin-bottom: 24px;
   }
 
   .portrait { width: 82px; }
@@ -1080,13 +926,8 @@ p { text-wrap: pretty; }
 
   .section h2 { font-size: 1.05rem; }
 
-  .interest {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
+  .interest { grid-template-columns: 1fr; gap: 0; }
   .interest dd { text-align: left; }
-
   .interest dt { margin-bottom: 1px; }
 
   .row {
@@ -1107,7 +948,6 @@ p { text-wrap: pretty; }
   }
 }
 
-/* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .theme-switch-thumb,
@@ -1116,7 +956,6 @@ p { text-wrap: pretty; }
   .seg-option { transition: none; }
 }
 
-/* ---------- Widget: hitokoto ---------- */
 .quip {
   margin: 0;
   overflow: hidden;
@@ -1130,18 +969,94 @@ p { text-wrap: pretty; }
   text-overflow: ellipsis;
 }
 
-/* ---------- Print / CV ----------
-   侧栏「CV (PDF)」只是 window.print()。真正的简历版式是这一段。
+/* Screen presentation stays independent of the compact CV print layout. */
+@media screen {
+  .sidebar { top: calc(var(--header-height, 46px) + 24px); }
+  .section { scroll-margin-top: calc(var(--header-height, 46px) + 20px); }
+  .profile-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .profile-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 42px; flex: 1 1 auto; padding: 9px 12px;
+    border: 1px solid var(--rule); border-radius: 7px;
+    font: 500 13px/1.4 var(--sans); cursor: pointer;
+  }
+  .profile-action:hover { text-decoration: none; }
+  .profile-action svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .action-primary { background: var(--link); color: var(--paper); border-color: var(--link); }
+  .action-primary:hover { background: var(--link-hover); border-color: var(--link-hover); }
+  .action-secondary { background: var(--paper); color: var(--link); }
+  .action-secondary:hover { border-color: var(--link); }
+  .topbar-tools { flex-wrap: wrap; gap: 8px 16px; padding: 8px 0; }
+  .content-nav { flex: 1; gap: 4px 18px; }
+  .content-nav a { display: inline-flex; align-items: center; min-height: 36px; }
+  .controls { --control-radius: 999px; flex-shrink: 0; gap: 8px; }
+  .lang-select select {
+    height: 36px; padding: 4px 23px 4px 10px; border: 1px solid var(--rule);
+    border-radius: var(--control-radius); background-color: var(--paper); color: var(--muted);
+    font: 12.5px/1.5 var(--sans); cursor: pointer;
+  }
+  .lang-select select:hover { border-color: var(--link); color: var(--ink); }
+  .theme-switch { height: 36px; border-radius: var(--control-radius); background: var(--paper); }
+  .theme-switch-thumb { border-radius: var(--control-radius); }
+  .theme-option { height: 32px; font-size: 12.5px; }
+  .email-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .email-row .card-link { min-width: 0; line-height: 1.5; }
+  .email-copy {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px; padding: 6px; border: 1px solid transparent;
+    border-radius: 5px; background: none; color: var(--muted); cursor: pointer;
+  }
+  .email-copy:hover { border-color: var(--rule); background: var(--paper); color: var(--link); }
+  .email-copy:disabled { opacity: .5; cursor: wait; }
+  .email-copy svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .copy-feedback { display: block; font-size: 11.8px; line-height: 1.5; color: var(--link); overflow-wrap: anywhere; }
+  .copy-feedback:not(:empty) { margin-top: 4px; }
+  .pub-result-count { margin: 8px 0 16px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pub-results .group:first-child { margin-top: 0; }
+  .group-count { color: var(--faint); font-family: var(--sans); font-size: 11px; font-weight: 400; letter-spacing: 0; }
+  .pub-venue { display: flex; align-items: baseline; gap: 8px 14px; }
+  .pub-venue-text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+  .pub-lookups { display: inline-flex; flex: 0 0 auto; gap: 12px; margin-left: auto; font-size: 11.5px; white-space: nowrap; }
+  .pub-lookups a { display: inline-flex; align-items: center; min-height: 30px; }
+  .lookup-short { display: none; }
+  .back-to-top {
+    position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 40;
+    display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px;
+    border: 1px solid var(--rule); border-radius: 50%; background: var(--paper); color: var(--link);
+    box-shadow: 0 3px 14px #0000000c; cursor: pointer;
+  }
+  .back-to-top[hidden] { display: none; }
+  .back-to-top svg { width: 20px; height: 20px; }
 
-   打印前，脚本已经按当前语言和当前分区把 DOM 填好。
-   这里只做三件事：收成 A4、藏掉不该出现在简历上的控件、把头像和正文排紧。
-   被藏掉的包括顶栏、语言/主题、分区切换、本地时间、页脚和导出按钮本身。
-   .print-only 反过来，只在纸上显示「分区体系：…」。
+  html[data-theme="eye"] {
+    --paper: #f0f3e8; --ink: #28332a; --muted: #4e5d50; --faint: #637364;
+    --rule: #ccd5c5; --rule-soft: #e3e9dc; --link: #315e49; --link-hover: #1e4131;
+    color-scheme: light;
+  }
 
-   颜色在打印时强制白底黑字，深色模式不会被印出去。
-   --accent 是简历里姓名、档位、序号用的深蓝色。
-*/
+}
+
+@media screen and (max-width: 991.98px) {
+  .topbar-tools { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; padding: 6px 0 0; min-width: 0; max-width: 100%; }
+  .controls { order: -1; justify-content: flex-end; flex-wrap: wrap; min-width: 0; }
+  .content-nav { flex: 0 1 auto; width: 100%; min-width: 0; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; gap: 0 22px; padding: 0 1px 5px; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .content-nav a { flex: 0 0 auto; white-space: nowrap; min-height: 40px; }
+  .profile-actions { max-width: 360px; width: 100%; margin-top: 18px; }
+}
+
+@media screen and (max-width: 600px) {
+  .pub-switches { width: 100%; justify-content: space-between; }
+  .seg-option { min-height: 36px; width: 56px; }
+  .ccf-select select { min-height: 40px; }
+  .lookup-full { display: none; }
+  .lookup-short { display: inline; }
+  .pub-venue { column-gap: 8px; }
+  .pub-lookups { gap: 8px; }
+  .pub-lookups a { min-height: 36px; }
+}
+
 @media print {
+  .profile-actions, .pub-result-count, .pub-lookups, .email-copy, .copy-feedback, .back-to-top { display: none !important; }
   @page {
     size: A4 portrait;
     margin: 18mm 28mm 16mm;
@@ -1310,7 +1225,6 @@ p { text-wrap: pretty; }
 
   .side-contact a { gap: 3pt; color: var(--muted); }
 
-  /* 合作卡片在简历里只留邮箱，标题和说明留给主页。 */
   .side-card {
     margin: 0;
     padding: 0;
@@ -1370,10 +1284,11 @@ p { text-wrap: pretty; }
   .interest {
     grid-template-columns: minmax(68pt, max-content) minmax(0, 1fr);
     column-gap: 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .interest + .interest { margin-top: 1.5pt; }
-  .interest { break-inside: avoid; page-break-inside: avoid; }
   .interest dt { font-size: 8.2pt; line-height: 1.4; }
   .interest dd { font-size: 8pt; line-height: 1.4; text-align: left; }
 
@@ -1460,8 +1375,6 @@ p { text-wrap: pretty; }
     color: var(--accent);
     break-after: avoid;
   }
-
-  .pub-bar + .group { margin-top: 0; }
 
   .pubs { font-size: 8pt; }
 

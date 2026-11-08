@@ -1,5 +1,3 @@
-/* 编辑页。版式仍交给 layui，颜色跟主页同一套。 */
-
 * { box-sizing: border-box; }
 
 body.editor {
@@ -28,8 +26,6 @@ body.editor :focus-visible {
   outline: 2px solid var(--link);
   outline-offset: 2px;
 }
-
-/* ---------- 顶栏 ---------- */
 
 .editor-top {
   position: sticky;
@@ -73,7 +69,19 @@ body.editor :focus-visible {
 
 .editor-actions .layui-btn + .layui-btn { margin-left: 0; }
 
-/* ---------- 主体 ---------- */
+.editor-status {
+  max-width: 260px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.editor-status[data-state="dirty"],
+.editor-status[data-state="exported"] { color: #80521b; }
+
+.editor-status[data-state="saving"] { color: var(--link); }
+
+.editor-status[data-state="error"] { color: #8d3b3b; }
 
 .editor-main {
   width: min(1100px, calc(100% - 32px));
@@ -92,8 +100,6 @@ body.editor :focus-visible {
   font-size: 13px;
   line-height: 1.7;
 }
-
-/* ---------- 步骤 ---------- */
 
 .editor-steps {
   background: var(--paper);
@@ -128,16 +134,14 @@ body.editor :focus-visible {
 
 .step-file .layui-badge { margin-left: 4px; font-weight: 400; }
 
-/* ---------- 表单 ---------- */
-
-/* 左侧标签 + 右侧控件的两列版式，替代 layui 的 float 布局。 */
-.layui-form-item.field {
+.layui-form-item.field,
+.rank-pick {
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   column-gap: 12px;
-  align-items: start;
-  margin-bottom: 14px;
 }
+
+.layui-form-item.field { align-items: start; margin-bottom: 14px; }
 
 .layui-form-item.field > .layui-form-label {
   float: none;
@@ -203,8 +207,6 @@ body.editor :focus-visible {
 }
 
 .locked-en { color: var(--faint); }
-
-/* ---------- 列表卡片 ---------- */
 
 .editor-main .layui-card {
   margin-bottom: 12px;
@@ -277,8 +279,6 @@ body.editor .layui-form-radioed > div { color: var(--ink); }
 
 .list-bar { margin-top: 8px; }
 
-/* ---------- 论文分区 ---------- */
-
 .rank-picks {
   display: flex;
   flex-direction: column;
@@ -286,12 +286,7 @@ body.editor .layui-form-radioed > div { color: var(--ink); }
   margin: 0 0 8px;
 }
 
-.rank-pick {
-  display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
-  column-gap: 12px;
-  align-items: center;
-}
+.rank-pick { align-items: center; }
 
 .rank-pick-label {
   color: var(--muted);
@@ -300,8 +295,6 @@ body.editor .layui-form-radioed > div { color: var(--ink); }
 }
 
 .rank-pick .role-radios { min-height: 32px; }
-
-/* ---------- 分页 ---------- */
 
 .editor-pager {
   position: sticky;
@@ -323,8 +316,6 @@ body.editor .layui-form-radioed > div { color: var(--ink); }
 .editor-progress { color: var(--muted); font-size: 13px; }
 
 .editor-progress b { color: var(--ink); font-size: 15px; }
-
-/* ---------- 把 layui 的绿色换成主页的墨色和链接蓝 ---------- */
 
 body.editor .layui-btn {
   background: var(--ink);
@@ -436,8 +427,6 @@ body.editor .layui-elem-field legend {
   font-weight: 600;
 }
 
-/* ---------- 窄屏 ---------- */
-
 @media (max-width: 768px) {
   .editor-top-inner {
     flex-direction: column;
@@ -451,7 +440,8 @@ body.editor .layui-elem-field legend {
 
   .editor-steps .layui-tab-content { padding: 16px 14px 20px; }
 
-  .layui-form-item.field { grid-template-columns: 1fr; }
+  .layui-form-item.field,
+  .rank-pick { grid-template-columns: 1fr; }
 
   .layui-form-item.field > .layui-form-label {
     padding: 0 0 6px;
@@ -461,8 +451,6 @@ body.editor .layui-elem-field legend {
   .layui-form-item.field > *:not(.layui-form-label) { grid-column: 1; }
 
   .pair-row { grid-template-columns: 1fr; gap: 6px; }
-
-  .rank-pick { grid-template-columns: 1fr; }
 
   .rank-pick-label { text-align: left; }
 

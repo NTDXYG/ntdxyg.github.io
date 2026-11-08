@@ -1,11 +1,3 @@
-/*
- * 编辑页。按步骤对应 data/ 里的文件：网站设置、个人信息，以及 5 个章节。
- *
- * 打开时读取当前目录的 data/*.js（edit.html 里的 script 标签已经载入）。
- * 读不到时，用「打开文件夹」自己选。
- * 保存优先调用浏览器的目录写入（Chrome / Edge）；没有该能力时下载 data.zip。
- * 「生成英文」走 translate.js 的开放接口：https://gitee.com/mail_osc/translate
- */
 (function () {
   "use strict";
 
@@ -23,12 +15,10 @@
     service: "data/service.js"
   };
 
-  var ORDER = ["site", "profile", "research", "experience", "projects", "publications", "service"];
+  var ORDER = Object.keys(PATHS);
 
-  /* 顶部 7 步：网站设置、个人信息，后面依次 5 个章节。 */
   var STEPS = [
-    { files: ["site"] },
-    { files: ["profile"] },
+    { files: ["site", "profile"] },
     { files: ["research"] },
     { files: ["experience"] },
     { files: ["projects"] },
@@ -37,15 +27,17 @@
   ];
 
   var stepIndex = 0;
-
   var state = {};
   var meta = { missing: {}, bad: {}, dataDir: null };
+  var dirty = {};
+  var saving = false;
 
   var TEMPLATES = {
     site: {
       site: {
         title: "",
         defaultLang: "zh",
+        updatedAt: "",
         quip: true
       },
       profile: "data/profile.js",
@@ -142,8 +134,7 @@
   function setPath(root, path, value) {
     var parts = path.split(".");
     var cur = root;
-    var i;
-    for (i = 0; i < parts.length - 1; i++) {
+    for (var i = 0; i < parts.length - 1; i++) {
       var key = partKey(parts[i]);
       var next = partKey(parts[i + 1]);
       if (cur[key] == null) cur[key] = typeof next === "number" ? [] : {};
@@ -158,7 +149,6 @@
     return "";
   }
 
-  /* 一个 layui 表单项。返回最外层节点，控件直接追加进去；版式由 edit.css 的 .field 控制。 */
   function field(label) {
     var item = el("div", { class: "layui-form-item field" });
     item.appendChild(el("label", { class: "layui-form-label", text: label || "" }));
@@ -210,7 +200,7 @@
     return block;
   }
 
-  function tools(list, index, extras) {
+  function tools(list, index) {
     var bar = el("div", { class: "card-tools" });
     function btn(cls, icon, text, action) {
       bar.appendChild(el("button", {
@@ -227,7 +217,6 @@
       btn("layui-btn-primary", "layui-icon-up", "上移", "up");
       btn("layui-btn-primary", "layui-icon-down", "下移", "down");
     }
-    if (extras) extras(bar);
     btn("layui-btn-danger", "layui-icon-delete", "删除", "remove");
     return bar;
   }
@@ -262,20 +251,14 @@
     return empty(advisor.label) && empty(advisor.name) && empty(advisor.url);
   }
 
-  /* 表单里的小分组标题，用 layui 的标题线。 */
   function groupTitle(text) {
     var box = el("fieldset", { class: "layui-elem-field layui-field-title" });
     box.appendChild(el("legend", { text: text }));
     return box;
   }
 
-  /* 列表项卡片。返回 layui-card，调用方把字段放进去。 */
-  function cardBody(attrs, className) {
-    var wrap = el("div", { class: "layui-card" + (className ? " " + className : "") });
-    Object.keys(attrs || {}).forEach(function (key) {
-      wrap.setAttribute(key, attrs[key]);
-    });
-    return wrap;
+  function cardBody(className) {
+    return el("div", { class: "layui-card" + (className ? " " + className : "") });
   }
 
   function toast(text) {
@@ -283,7 +266,32 @@
   }
 
   function saved(detail) {
+    if (!hasDirty()) setEditorStatus(detail ? "exported" : "saved", detail || "已保存");
     layer.msg(detail ? "保存成功。" + detail : "保存成功", { icon: 1, time: 2200 });
+  }
+
+  function setEditorStatus(stateName, text) {
+    var status = document.getElementById("editor-status");
+    if (!status) return;
+    status.setAttribute("data-state", stateName);
+    status.textContent = text;
+  }
+
+  function markDirty(key) {
+    dirty[key] = true;
+    if (!saving) setEditorStatus("dirty", "有未保存修改");
+  }
+
+  function clearDirty(files) {
+    ORDER.forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(files, PATHS[key]) &&
+          JSON.stringify(state[key]) === JSON.stringify(files[PATHS[key]])) delete dirty[key];
+    });
+    setEditorStatus(hasDirty() ? "dirty" : "saved", hasDirty() ? "有未保存修改" : "已保存");
+  }
+
+  function hasDirty() {
+    return Object.keys(dirty).length > 0;
   }
 
   function openSaveMask() {
@@ -343,23 +351,27 @@
 
   function renderAll() {
     ORDER.forEach(renderInto);
+    var errors = Object.keys(meta.bad).map(function (key) { return meta.bad[key]; });
+    var banner = document.getElementById("banner");
+    banner.hidden = !errors.length;
+    if (errors.length) {
+      banner.textContent = errors.join("；") + "。对应文件已禁止保存，请修复文件后重新打开文件夹。";
+      setEditorStatus("error", "部分文件读取失败，已保护原文件");
+    }
   }
-
-  /* ---------- 站点 ---------- */
 
   function renderSite() {
     var root = document.createDocumentFragment();
     var site = state.site;
     site.site = site.site || {};
     ensurePair(site, "intro");
-    delete site.site.footer;
-    delete site.nav;
-    if (site.site.title && typeof site.site.title === "object") {
-      site.site.title = textOf(site.site.title.zh) || textOf(site.site.title.en);
-    }
     if (typeof site.site.title !== "string") site.site.title = "";
 
     root.appendChild(plain("页面标题", "site.site.title", "Guang Yang · 杨光"));
+    var updated = plain("内容更新日期", "site.site.updatedAt", "YYYY-MM-DD");
+    updated.querySelector("input").type = "date";
+    root.appendChild(updated);
+    root.appendChild(hint("填写实际内容更新日期；留空时，主页不显示最近更新。"));
 
     var lang = field("默认语言");
     var langSelect = el("select", { "data-bind": "site.site.defaultLang", "lay-filter": "field" });
@@ -386,20 +398,14 @@
     return root;
   }
 
-  /* ---------- 个人信息 ---------- */
-
   function renderProfile() {
     var root = document.createDocumentFragment();
     var profile = state.profile;
     ensurePair(profile, "name");
-    splitRole(profile);
     ensurePair(profile, "org");
     ensurePair(profile, "title");
-    delete profile.photoAlt;
     profile.metrics = profile.metrics || [];
-    profile.contacts = (profile.contacts || []).filter(function (item) {
-      return item.action !== "print-cv";
-    });
+    profile.contacts = profile.contacts || [];
     profile.collaboration = profile.collaboration || {};
     ensurePair(profile.collaboration, "title");
     ensurePair(profile.collaboration, "text");
@@ -411,7 +417,7 @@
     root.appendChild(bi("职位", "profile.title"));
     root.appendChild(emailField());
     root.appendChild(plain("头像路径", "profile.photo", "assets/photo.jpg"));
-    root.appendChild(hint("图片放在 assets/ 下，这里写相对站点根目录的路径。替代文本用当前语言的姓名。"));
+    root.appendChild(hint("图片放在 assets/ 下，这里写相对站点根目录的路径。"));
 
     root.appendChild(groupTitle("指标"));
     var metrics = listRoot("profile.metrics");
@@ -443,24 +449,6 @@
     root.appendChild(plain("所在城市", "profile.meta.location", "Hangzhou"));
     root.appendChild(timezoneField());
     return root;
-  }
-
-  /* 旧数据把单位和职位写在 role 里，用间隔号分开。读进来后拆成两栏。 */
-  function splitRole(profile) {
-    if (profile.org || profile.title || !profile.role) {
-      delete profile.role;
-      return;
-    }
-    function half(text) {
-      var parts = String(text || "").split(/\s*·\s*/).filter(Boolean);
-      return { org: parts[0] || "", title: parts.slice(1).join(" · ") };
-    }
-    var role = profile.role;
-    var zh = half(typeof role === "object" ? role.zh : role);
-    var en = half(typeof role === "object" ? role.en : "");
-    profile.org = { zh: zh.org, en: en.org };
-    profile.title = { zh: zh.title, en: en.title };
-    delete profile.role;
   }
 
   function emailField() {
@@ -521,8 +509,6 @@
     return line;
   }
 
-  /* ---------- 研究兴趣、经历、项目 ---------- */
-
   function renderResearch() {
     var root = document.createDocumentFragment();
     ensurePair(state.research, "title");
@@ -542,7 +528,6 @@
     return root;
   }
 
-  /* 开始时间近的在前。没写日期的留在最后，方便新增后接着填。 */
   function timeValue(text, part) {
     var raw = String(text || "").trim();
     if (!raw) return null;
@@ -555,18 +540,15 @@
   function sortByTime(items) {
     if (!items || !items.sort) return items;
     items.sort(function (a, b) {
-      var startA = timeValue(a.date, 0);
-      var startB = timeValue(b.date, 0);
-      if (startA == null && startB == null) return 0;
-      if (startA == null) return 1;
-      if (startB == null) return -1;
-      if (startA !== startB) return startB - startA;
-      var endA = timeValue(a.date, 1);
-      var endB = timeValue(b.date, 1);
-      if (endA == null && endB == null) return 0;
-      if (endA == null) return 1;
-      if (endB == null) return -1;
-      return endB - endA;
+      for (var part = 0; part < 2; part++) {
+        var valueA = timeValue(a.date, part);
+        var valueB = timeValue(b.date, part);
+        if (valueA == null && valueB == null) return 0;
+        if (valueA == null) return 1;
+        if (valueB == null) return -1;
+        if (valueA !== valueB) return valueB - valueA;
+      }
+      return 0;
     });
     return items;
   }
@@ -591,7 +573,7 @@
       card.appendChild(bi("导师称谓", base + ".advisor.label"));
       card.appendChild(bi("导师姓名", base + ".advisor.name"));
       card.appendChild(plain("导师主页", base + ".advisor.url", "https://"));
-      var note = hint("称谓、姓名和主页都留空时，主页不显示导师，表示这段是独立经历。");
+      var note = hint("称谓、姓名和主页都留空时，主页不显示导师。");
       note.classList.add("advisor-hint");
       note.hidden = !advisorBlank(item.advisor);
       card.appendChild(note);
@@ -612,7 +594,7 @@
       ensurePair(item, "title");
       ensurePair(item, "funder");
       ensurePair(item, "amount");
-      splitProjectRole(item);
+      if (item.role !== "lead" && item.role !== "join") item.role = "lead";
       var base = "projects.items." + index;
       var card = cardBody();
       card.appendChild(plain("时间", base + ".date", "2025.12 – 2027.11"));
@@ -626,20 +608,6 @@
     list.appendChild(addButton("新增项目", "projects.items"));
     root.appendChild(list);
     return root;
-  }
-
-  /* 旧数据把「主持」写在金额末尾。拆成 role 后，金额只留数字。 */
-  function splitProjectRole(item) {
-    var amount = item.amount && typeof item.amount === "object" ? item.amount : null;
-    var zh = amount ? String(amount.zh || "") : "";
-    var en = amount ? String(amount.en || "") : "";
-    if (item.role !== "lead" && item.role !== "join") {
-      if (/参与\s*$/.test(zh) || /Participant\s*$/i.test(en)) item.role = "join";
-      else item.role = "lead";
-    }
-    if (!amount) return;
-    amount.zh = zh.replace(/\s*·\s*(主持|参与)\s*$/, "");
-    amount.en = en.replace(/\s*·\s*(PI|Participant)\s*$/i, "");
   }
 
   function roleField(bind, current) {
@@ -660,8 +628,6 @@
     block.appendChild(group);
     return block;
   }
-
-  /* ---------- 论文 ---------- */
 
   function rankObject(item) {
     var rank = item.rank;
@@ -695,7 +661,7 @@
   }
 
   function rankChoice(item, key) {
-    if (key === "ccf") return ccfNumber(item.ccf) ? String(item.ccf) : "0";
+    if (key === "ccf") return item.ccf === 1 || item.ccf === 2 ? String(item.ccf) : "0";
     var value = rankObject(item)[key];
     return value === 1 || value === 2 ? String(value) : "0";
   }
@@ -726,38 +692,9 @@
   function ensurePublications(pub) {
     ensurePair(pub, "title");
     ensurePair(pub, "note");
-    pub.rank = pub.rank || {};
-    pub.rank.systems = pub.rank.systems || clone(TEMPLATES.publications.rank.systems);
-    pub.rank.buckets = pub.rank.buckets || clone(TEMPLATES.publications.rank.buckets);
-    pub.rank.zones = pub.rank.zones || clone(TEMPLATES.publications.rank.zones);
-    pub.rank.ccf = pub.rank.ccf || clone(TEMPLATES.publications.rank.ccf);
+    pub.rank = pub.rank || clone(TEMPLATES.publications.rank);
     if (!Array.isArray(pub.self)) pub.self = pub.self ? [String(pub.self)] : [];
-    if (pub.rank.zones) {
-      pub.rank.zones = pub.rank.zones.filter(function (zone) { return zone.id === 1 || zone.id === 2; });
-    }
-    if (!Array.isArray(pub.items) || (!pub.items.length && Array.isArray(pub.groups))) {
-      pub.items = [];
-      (pub.groups || []).forEach(function (group) {
-        var inherited = ccfNumber(group.ccf);
-        (group.items || []).forEach(function (item) {
-          normalizePaper(item, inherited);
-          pub.items.push(item);
-        });
-      });
-    } else {
-      pub.items.forEach(function (item) { normalizePaper(item, 0); });
-    }
-    delete pub.groups;
-  }
-
-  function normalizePaper(item, inherited) {
-    var own = ccfNumber(item.ccf);
-    if (own) item.ccf = own;
-    else if (inherited) item.ccf = inherited;
-    else delete item.ccf;
-    if (item.rank == null) return;
-    var obj = rankObject(item);
-    setItemRank(item, "cas", obj.cas == null ? "" : String(obj.cas));
+    pub.items = Array.isArray(pub.items) ? pub.items : [];
   }
 
   function renderPublications() {
@@ -787,17 +724,9 @@
     return root;
   }
 
-  function ccfNumber(value) {
-    if (value === 1 || value === 2) return value;
-    var text = String(value || "").trim().toUpperCase();
-    if (text === "1" || text === "A" || text === "CCF-A") return 1;
-    if (text === "2" || text === "B" || text === "CCF-B") return 2;
-    return 0;
-  }
-
   function paperCard(item, list, index) {
     var base = list + "." + index;
-    var card = cardBody(null, "paper");
+    var card = cardBody("paper");
     card.appendChild(plain("标题", base + ".title"));
     card.appendChild(plain("作者", base + ".authors", "Yang G, Zhou Y, et al."));
     card.appendChild(plain("出处", base + ".venue"));
@@ -811,8 +740,6 @@
     card.appendChild(tools(list, index));
     return card;
   }
-
-  /* ---------- 服务与荣誉 ---------- */
 
   function renderService() {
     var root = document.createDocumentFragment();
@@ -850,11 +777,7 @@
     service: renderService
   };
 
-  /* ---------- 修改、增删、保存、翻译 ---------- */
-
   function fileOf(list) {
-    if (list.indexOf("publications.") === 0) return "publications";
-    if (list.indexOf("service.") === 0) return "service";
     return list.split(".")[0];
   }
 
@@ -866,12 +789,14 @@
 
     if (kind === "quip-mode") {
       state.site.site.quip = input.value === "on";
+      markDirty("site");
       return;
     }
     if (kind === "self") {
       state.publications.self = input.value.split(/[,，]/).map(function (name) {
         return name.trim();
       }).filter(Boolean);
+      markDirty("publications");
       return;
     }
     if (kind === "rank") {
@@ -882,32 +807,16 @@
       if (key === "ccf") {
         if (raw === "1" || raw === "2") paper.ccf = Number(raw);
         else delete paper.ccf;
+        markDirty("publications");
         return;
       }
       setItemRank(paper, key, raw === "1" || raw === "2" ? raw : "");
-      return;
-    }
-    if (kind === "contact-mode") {
-      var contact = getPath(state, bind);
-      if (input.value === "cv") {
-        delete contact.href;
-        delete contact.external;
-        contact.action = "print-cv";
-        contact.icon = contact.icon || "cv";
-      } else {
-        delete contact.action;
-        if (!contact.href) contact.href = "";
-        contact.external = true;
-      }
-      renderInto("profile");
-      return;
-    }
-    if (kind === "bool") {
-      setPath(state, bind, input.checked);
+      markDirty("publications");
       return;
     }
     if (bind) {
       setPath(state, bind, input.value);
+      markDirty(fileOf(bind));
       if (bind.indexOf(".advisor.") !== -1) refreshAdvisorHint(input);
       if (event.type === "change" && /\.date$/.test(bind)) {
         if (bind.indexOf("experience.items.") === 0) renderInto("experience");
@@ -932,6 +841,7 @@
     var item = arr[index];
     arr[index] = arr[next];
     arr[next] = item;
+    markDirty(fileOf(list));
     renderInto(fileOf(list));
   }
 
@@ -944,10 +854,6 @@
     var action = node.getAttribute("data-action");
     if (action === "open-folder") {
       openFolder();
-      return;
-    }
-    if (action === "save") {
-      saveFiles([node.getAttribute("data-file")]);
       return;
     }
     if (action === "save-all") {
@@ -977,6 +883,7 @@
       var arr = getPath(state, list);
       if (!arr || typeof arr.push !== "function") return;
       arr.push(blankFor(list));
+      markDirty(fileOf(list));
       renderInto(fileOf(list));
       var root = document.querySelector('[data-list-root="' + list + '"]');
       var cards = root ? root.querySelectorAll(":scope > .layui-card") : [];
@@ -987,6 +894,7 @@
     }
     if (action === "remove") {
       getPath(state, list).splice(index, 1);
+      markDirty(fileOf(list));
       renderInto(fileOf(list));
       return;
     }
@@ -1000,7 +908,6 @@
     return form.validate(input) !== false;
   }
 
-  /* 顶部步骤切换。tabChange 按 li 上的 lay-id 找标签。 */
   function gotoStep(index) {
     index = Math.max(0, Math.min(STEPS.length - 1, index));
     if (index !== stepIndex && onProfileStep() && !profileEmailOk()) return;
@@ -1033,11 +940,6 @@
     }
   }
 
-  /*
-   * 在线翻译。用的是 translate.js 的开放文本接口：
-   * https://gitee.com/mail_osc/translate
-   * 表单参数 from / to / text，其中 text 是待翻译字符串的 JSON 数组。
-   */
   var TRANSLATE_API = "https://api.translate.zvo.cn/translate.json";
 
   function requestTranslate(text) {
@@ -1083,6 +985,7 @@
 
     requestTranslate(zh).then(function (text) {
       setPath(state, enPath, text);
+      markDirty(fileOf(enPath));
       var input = findBind(enPath);
       if (input) input.value = text;
       toast("已填入英文，可以再改");
@@ -1116,7 +1019,7 @@
     var files = {};
     keys.forEach(function (key) {
       if (meta.bad[key] || !state[key]) return;
-      files[PATHS[key]] = state[key];
+      files[PATHS[key]] = clone(state[key]);
     });
     return files;
   }
@@ -1139,54 +1042,91 @@
       + JSON.stringify(data, null, 2) + ";\n";
   }
 
-  function findSiteFile(dir) {
-    return dir.getFileHandle("site.js").catch(function () {
-      return dir.getFileHandle("site.json");
-    });
-  }
-
   function openNamed(dir, name) {
-    return dir.getFileHandle(name).catch(function () {
-      if (name.slice(-3) === ".js") return dir.getFileHandle(name.slice(0, -3) + ".json");
-      throw new Error("missing");
+    return dir.getFileHandle(name).catch(function (error) {
+      if (error.name === "NotFoundError" && name.slice(-3) === ".js") {
+        return dir.getFileHandle(name.slice(0, -3) + ".json");
+      }
+      throw error;
     });
   }
 
   function locateDataDir(root) {
-    return findSiteFile(root).then(function () {
+    return openNamed(root, "site.js").then(function () {
       meta.dataDir = root;
-    }).catch(function () {
+    }).catch(function (error) {
+      if (error.name !== "NotFoundError") throw error;
       return root.getDirectoryHandle("data").then(function (dir) {
-        return findSiteFile(dir).then(function () {
+        return openNamed(dir, "site.js").then(function () {
           meta.dataDir = dir;
         });
       });
     });
   }
 
-  function readDataDir(dir) {
-    return Promise.all(ORDER.map(function (key) {
-      var name = PATHS[key].split("/").pop();
-      return openNamed(dir, name).then(function (handle) {
-        return handle.getFile().then(readText);
-      }).then(function (text) {
-        state[key] = parseDataFile(text);
-        delete meta.missing[key];
-        delete meta.bad[key];
-      }).catch(function () {
-        state[key] = clone(TEMPLATES[key]);
-        meta.missing[key] = true;
-        delete meta.bad[key];
-      });
-    })).then(function () {
-      meta.fetchFailed = false;
-      document.getElementById("banner").hidden = true;
-      renderAll();
-      toast("已从文件夹载入");
+  function validateData(key, data) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("数据必须是对象");
+    var lists = key === "site" ? ["sections"] : key === "profile" ? ["metrics", "contacts"] :
+      key === "service" ? ["columns"] : ["items"];
+    lists.forEach(function (name) {
+      if (data[name] != null && !Array.isArray(data[name])) throw new Error(name + " 必须是数组");
     });
+    return data;
   }
 
-  function openFolder() {
+  function acceptData(key, data) {
+    state[key] = validateData(key, data);
+    delete meta.missing[key];
+    delete meta.bad[key];
+    delete dirty[key];
+  }
+
+  function rejectData(key, error) {
+    meta.bad[key] = PATHS[key] + (error instanceof SyntaxError ? " 格式错误" : " 读取或数据校验失败");
+    delete meta.missing[key];
+  }
+
+  function loadedFolder() {
+    renderAll();
+    if (Object.keys(meta.bad).length) {
+      setEditorStatus("error", "部分文件读取失败，已保护原文件");
+      toast("部分文件读取失败，请查看页面提示");
+    } else {
+      setEditorStatus(hasDirty() ? "dirty" : "saved", hasDirty() ? "有未保存修改" : "已从文件夹载入");
+      toast("已从文件夹载入");
+    }
+  }
+
+  function readDataDir(dir) {
+    return Promise.all(ORDER.map(function (key) {
+      var opened = false;
+      var name = PATHS[key].split("/").pop();
+      return openNamed(dir, name).then(function (handle) {
+        opened = true;
+        return handle.getFile().then(readText);
+      }).then(function (text) {
+        acceptData(key, parseDataFile(text));
+      }).catch(function (error) {
+        // Only a missing handle permits a new template; unreadable existing files stay protected.
+        if (!opened && error.name === "NotFoundError") {
+          state[key] = clone(TEMPLATES[key]);
+          meta.missing[key] = true;
+          delete meta.bad[key];
+          delete dirty[key];
+        } else rejectData(key, error);
+      });
+    })).then(loadedFolder);
+  }
+
+  function openFolder(confirmed) {
+    if (saving) return;
+    if (hasDirty() && confirmed !== true) {
+      layer.confirm("有未保存修改，重新载入文件夹会替换当前内容。继续？", { icon: 3, title: "重新载入" }, function (id) {
+        layer.close(id);
+        openFolder(true);
+      });
+      return;
+    }
     if (window.showDirectoryPicker && window.isSecureContext) {
       showDirectoryPicker({ mode: "readwrite", id: "homepage-cv" }).then(function (root) {
         return locateDataDir(root).then(function () {
@@ -1194,7 +1134,7 @@
         });
       }).catch(function (error) {
         if (error && error.name === "AbortError") return;
-        toast("这个目录里没有 data/site.js");
+        toast("无法打开数据目录，请确认包含 data/site.js 且已授予读取权限");
       });
       return;
     }
@@ -1213,28 +1153,23 @@
       var key = byName[file.name];
       if (!key) return;
       jobs.push(readText(file).then(function (text) {
-        state[key] = parseDataFile(text);
-        delete meta.missing[key];
-        delete meta.bad[key];
+        acceptData(key, parseDataFile(text));
+      }).catch(function (error) {
+        rejectData(key, error);
       }));
     });
     if (!jobs.length) {
       toast("没有找到 data 里的数据文件");
       return;
     }
-    Promise.all(jobs).then(function () {
-      meta.fetchFailed = false;
-      document.getElementById("banner").hidden = true;
-      renderAll();
-      toast("已从文件夹载入");
-    }).catch(function () {
-      toast("有数据文件无法解析");
-    });
+    meta.dataDir = null;
+    Promise.all(jobs).then(loadedFolder);
   }
 
   function writeDataDir(files) {
-    var names = Object.keys(files);
-    return Promise.all(names.map(function (rel) {
+    var written = {};
+    var failed = [];
+    return Promise.all(Object.keys(files).map(function (rel) {
       var name = rel.split("/").pop();
       return meta.dataDir.getFileHandle(name, { create: true }).then(function (handle) {
         return handle.createWritable().then(function (writable) {
@@ -1242,17 +1177,28 @@
             return writable.close();
           });
         });
-      });
-    })).then(function () {
-      names.forEach(function (rel) {
+      }).then(function () {
+        written[rel] = files[rel];
         ORDER.forEach(function (key) {
           if (PATHS[key] === rel) delete meta.missing[key];
         });
+      }).catch(function () {
+        failed.push(rel);
       });
+    })).then(function () {
+      clearDirty(written);
+      if (failed.length) throw new Error("未写入：" + failed.join("、"));
     });
   }
 
   function saveFiles(keys) {
+    if (saving) return;
+    var blocked = keys.filter(function (key) { return !!meta.bad[key]; });
+    if (blocked.length) {
+      setEditorStatus("error", "存在读取失败的文件，未执行保存");
+      toast("请先修复并重新载入：" + blocked.map(function (key) { return PATHS[key]; }).join("、"));
+      return;
+    }
     if (keys.indexOf("profile") !== -1 && !profileEmailOk()) return;
     var files = collectFiles(keys);
     var names = Object.keys(files);
@@ -1261,38 +1207,49 @@
       return;
     }
     var mask = openSaveMask();
+    saving = true;
+    setEditorStatus("saving", "保存中");
     setTimeout(function () { runSave(files, mask); }, 16);
   }
 
-  function finishSave(mask, detail) {
+  function finishSave(mask, detail, files) {
     closeSaveMask(mask);
+    saving = false;
+    clearDirty(files);
     saved(detail);
+  }
+
+  function failSave(mask, error) {
+    closeSaveMask(mask);
+    saving = false;
+    setEditorStatus("error", error.message);
+    toast(error.message + "。请检查文件夹权限后重试");
   }
 
   function runSave(files, mask) {
     if (meta.dataDir) {
       writeDataDir(files).then(function () {
-        finishSave(mask);
-      }).catch(function () {
-        closeSaveMask(mask);
-        toast("写入失败");
+        finishSave(mask, null, files);
+      }).catch(function (error) {
+        failSave(mask, error);
       });
       return;
     }
     if (window.showDirectoryPicker && window.isSecureContext) {
       showDirectoryPicker({ mode: "readwrite", id: "homepage-cv" }).then(function (root) {
-        return locateDataDir(root).catch(function () {
+        return locateDataDir(root).catch(function (error) {
+          if (error.name !== "NotFoundError") throw error;
           return root.getDirectoryHandle("data", { create: true }).then(function (dir) {
             meta.dataDir = dir;
           });
         });
       }).then(function () {
-        return writeDataDir(files);
-      }).then(function () {
-        finishSave(mask);
+        runSave(files, mask);
       }).catch(function (error) {
         if (error && error.name === "AbortError") {
           closeSaveMask(mask);
+          saving = false;
+          setEditorStatus(hasDirty() ? "dirty" : "saved", hasDirty() ? "有未保存修改" : "已取消保存");
           return;
         }
         downloadZip(files, mask);
@@ -1310,7 +1267,8 @@
   function loadFile(key) {
     var ready = storedFile(PATHS[key]);
     if (ready) {
-      state[key] = clone(ready);
+      try { acceptData(key, clone(ready)); }
+      catch (error) { rejectData(key, error); }
       return Promise.resolve();
     }
     return fetch(PATHS[key], { cache: "no-store" }).then(function (response) {
@@ -1321,17 +1279,10 @@
       }
       if (!response.ok) throw new Error("http");
       return response.text().then(function (text) {
-        state[key] = parseDataFile(text);
+        acceptData(key, parseDataFile(text));
       });
     }).catch(function (error) {
-      if (meta.missing[key]) return;
-      if (error && error.message === "http") {
-        meta.bad[key] = PATHS[key] + " 读取失败";
-        return;
-      }
-      meta.fetchFailed = true;
-      state[key] = clone(TEMPLATES[key]);
-      meta.missing[key] = true;
+      rejectData(key, error);
     });
   }
 
@@ -1340,8 +1291,12 @@
     main.addEventListener("input", onEdit);
     main.addEventListener("change", onEdit);
     document.body.addEventListener("click", onClick);
+    window.addEventListener("beforeunload", function (event) {
+      if (!hasDirty()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
 
-    /* layui 的 select、radio 是自绘的，用 form 事件同步到 state。 */
     form.on("select(field)", function (data) {
       onEdit({ target: data.elem, type: "change" });
     });
@@ -1349,6 +1304,9 @@
       onEdit({ target: data.elem, type: "change" });
     });
 
+    document.querySelectorAll('.editor-steps > .layui-tab-title > li').forEach(function (tab, index) {
+      tab.setAttribute("lay-id", String(index));
+    });
     element.render("tab");
     element.on("tab(steps)", function (data) {
       if (data.index !== stepIndex && onProfileStep() && !profileEmailOk()) {
@@ -1398,7 +1356,6 @@
     return out;
   }
 
-  /* 无压缩 zip，方便没有目录写入能力的浏览器一次下载全部 JSON。 */
   function zipStored(entries) {
     var encoder = new TextEncoder();
     var now = new Date();
@@ -1463,7 +1420,7 @@
     link.click();
     link.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-    finishSave(mask, "已下载 data.zip，解压后覆盖原来的 data 目录");
+    finishSave(mask, "已导出 data.zip，请解压后覆盖原来的 data 目录", files);
   }
 
   layui.use(["form", "element", "layer"], function () {
@@ -1480,7 +1437,6 @@
       event.target.value = "";
     });
     Promise.all(ORDER.map(loadFile)).then(function () {
-      if (meta.fetchFailed) document.getElementById("banner").hidden = false;
       renderAll();
     });
   }
