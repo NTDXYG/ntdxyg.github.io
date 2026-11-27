@@ -821,13 +821,22 @@
       var body = bodyWrap();
       var cols = el('div', { class: 'service-cols' });
 
-      (section.columns || []).forEach(function (column) {
+      (section.columns || []).forEach(function (column, columnIndex) {
         var wrap = el('div');
         wrap.appendChild(el('h3', { text: T(column.title) }));
 
         var list = el('ul');
         (column.items || []).forEach(function (item) {
-          list.appendChild(el('li', { text: T(item) }));
+          var text = T(item);
+          var separator = columnIndex === 0 ? text.search(/[:：]/) : -1;
+          var entry = el('li');
+          if (separator > 0) {
+            entry.appendChild(el('span', { class: 'service-review-label', text: text.slice(0, separator + 1) }));
+            entry.appendChild(document.createTextNode(text.slice(separator + 1)));
+          } else {
+            entry.textContent = text;
+          }
+          list.appendChild(entry);
         });
 
         wrap.appendChild(list);

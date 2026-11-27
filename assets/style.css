@@ -743,14 +743,8 @@ p { text-wrap: pretty; }
 }
 
 .service-cols {
-  display: flex;
-  align-items: flex-start;
-  gap: 30px;
-}
-
-.service-cols > div {
-  flex: 1 1 max-content;
-  min-width: 0;
+  display: grid;
+  gap: 22px;
 }
 
 .service-cols h3 {
@@ -773,6 +767,31 @@ p { text-wrap: pretty; }
 .service-cols li { list-style: disc; }
 
 .service-cols li + li { margin-top: 2px; }
+
+@media screen {
+  .service-cols h3 { font-weight: 700; }
+  .service-review-label { color: var(--ink); font-weight: 700; }
+  .service-cols > div:first-child ul { padding-inline-start: 0; }
+  .service-cols > div:first-child li { list-style: none; }
+  .service-cols > div:not(:first-child) ul { padding-inline-start: 2em; }
+  .service-cols > div:not(:first-child) li::marker {
+    content: "[" counter(list-item) "]\00a0";
+    color: var(--faint);
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .service-cols,
+  .service-cols > div:first-child ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .service-cols > div:first-child { grid-column: 1 / -1; }
+  .service-cols > div:first-child h3 { display: none; }
+  .service-cols > div:first-child li + li { margin-top: 0; }
+}
 
 .site-footer {
   margin-top: 10px;
@@ -890,15 +909,6 @@ p { text-wrap: pretty; }
     text-align: left;
   }
 
-  .service-cols {
-    flex-direction: column;
-    gap: 22px;
-  }
-
-  .service-cols > div {
-    flex: none;
-    width: 100%;
-  }
 }
 
 @media (max-width: 767.98px) {
@@ -1411,39 +1421,40 @@ p { text-wrap: pretty; }
     color: var(--faint);
   }
 
-  .service-cols {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: flex-start;
-    gap: 6pt;
+  .service-cols,
+  .service-cols > div:first-child ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18pt;
   }
 
-  .service-cols > div {
-    flex: 0 0 auto;
-    width: max-content;
-    max-width: 42%;
-  }
+  .service-cols { row-gap: 7pt; }
 
-  .service-cols > div:last-child {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
-    max-width: none;
+  /* Use the same column starts for reviewer entries and award headings. */
+  .service-cols > div:first-child { grid-column: 1 / -1; }
+  .service-cols > div:first-child h3 { display: none; }
+  .service-cols > div:first-child ul { row-gap: 2pt; }
+  .service-cols > div:first-child li + li { margin-top: 0; }
+  .service-review-label { font-weight: 700; }
+  .service-cols > div { break-inside: avoid; }
+  .service-cols h3 {
+    margin: 0 0 4pt;
+    font-size: 8.4pt;
+    font-weight: 900;
+    /* Reinforce the weight when the print font has no heavier face. */
+    -webkit-text-stroke: .12pt currentColor;
   }
-
-  .service-cols h3 { margin-bottom: 2pt; font-size: 8pt; }
 
   .service-cols ul {
-    display: block;
-    padding-left: 1.1em;
-  }
-
-  .service-cols li {
+    padding: 0;
     font-size: 7.6pt;
     line-height: 1.4;
-    white-space: normal;
-    text-wrap: balance;
+  }
+
+  .service-cols li { list-style: none; }
+  .service-cols > div:not(:first-child) ul { padding-inline-start: 2em; }
+  .service-cols > div:not(:first-child) li::marker {
+    content: "[" counter(list-item) "]\00a0";
   }
 
   a { color: #000; text-decoration: none; }

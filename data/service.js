@@ -36,6 +36,10 @@ window.HOMEPAGE.files["data/service.js"] = {
           "en": "Master National Scholarship"
         },
         {
+          "zh": "中国电子学会计算机分会博士学位论文激励计划",
+          "en": "Doctoral Dissertation Incentive Program, Computer Society of the Chinese Institute of Electronics"
+        },
+        {
           "zh": "Electronics 最佳博士论文奖",
           "en": "Electronics Best Ph.D. Thesis Award"
         }
