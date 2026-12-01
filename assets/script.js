@@ -730,12 +730,11 @@
       return null;
     }
 
-    function pubVenueText(section, item) {
-      var venue = item.venue || '';
+    function pubImpactFactorText(section, item) {
       var impact = pubImpactFactor(section, item);
-      if (!impact) return venue;
+      if (!impact) return '';
       var isJcr = impact.type === 'jcr';
-      return venue + ' ' + $t(isJcr ? 'pub.impactFactor' : 'pub.cnkiImpactFactor', {
+      return $t(isJcr ? 'pub.impactFactor' : 'pub.cnkiImpactFactor', {
         value: impact.value.toFixed(isJcr ? 1 : 3)
       });
     }
@@ -745,11 +744,24 @@
 
       sortItems(section, items, useCcf).forEach(function (item) {
         var entry = el('li', { 'data-reading-key': 'pub:' + item.title });
-        entry.appendChild(el('p', { class: 'pub-title', text: item.title }));
+        var isCcfA = ccfRank(item) === 1;
+        var title = el('p', { class: 'pub-title', text: item.title });
+        if (isCcfA) {
+          title.appendChild(el('span', { class: 'pub-ccf-a pub-ccf-a-suffix', text: ' [CCF-A]' }));
+        }
+        entry.appendChild(title);
         entry.appendChild(el('p', { class: 'pub-authors', html: renderAuthors(section, item) }));
         var venue = el('p', { class: 'pub-venue' });
-        var prefix = ccfRank(item) === 1 ? '[CCF-A] ' : '';
-        venue.appendChild(el('span', { class: 'pub-venue-text', text: prefix + pubVenueText(section, item) }));
+        var venueText = el('span', { class: 'pub-venue-text' });
+        if (isCcfA) {
+          venueText.appendChild(el('span', { class: 'pub-ccf-a pub-ccf-a-prefix', text: '[CCF-A] ' }));
+        }
+        venueText.appendChild(document.createTextNode(item.venue || ''));
+        var impactText = pubImpactFactorText(section, item);
+        if (impactText) {
+          venueText.appendChild(el('span', { class: 'pub-impact-factor', text: ' ' + impactText }));
+        }
+        venue.appendChild(venueText);
         var lookups = el('span', { class: 'pub-lookups' });
         [
           { key: 'scholar', url: 'https://scholar.google.com/scholar?q=' },

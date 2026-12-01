@@ -1065,8 +1065,14 @@ p { text-wrap: pretty; }
   .pub-lookups a { min-height: 36px; }
 }
 
+.pub-ccf-a { color: #b42318; white-space: nowrap; }
+[data-theme="dark"] .pub-ccf-a { color: #ff827a; }
+.pub-ccf-a-suffix { display: none; }
+
 @media print {
-  .profile-actions, .pub-result-count, .pub-lookups, .email-copy, .copy-feedback, .back-to-top { display: none !important; }
+  .profile-actions, .pub-result-count, .pub-lookups, .pub-impact-factor,
+  .pub-ccf-a-prefix, .email-copy, .copy-feedback, .back-to-top { display: none !important; }
+  html[data-theme] .pub-ccf-a-suffix { display: inline; color: #b42318; }
   @page {
     size: A4 portrait;
     margin: 18mm 28mm 16mm;
