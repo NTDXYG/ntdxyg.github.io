@@ -97,6 +97,72 @@ window.HOMEPAGE.files["data/publications.js"] = {
     "Yang G",
     "杨光"
   ],
+  "journalImpactFactors": {
+    "jcr": {
+      "dataYear": 2025,
+      "releaseYear": 2026,
+      "journals": {
+        "ACM Computing Surveys": {
+          "jif": 30.4,
+          "source": "https://www.acm.org/media-center/2026/july/impact-factors-2026"
+        },
+        "IEEE Transactions on Software Engineering": {
+          "jif": 6.0,
+          "source": "https://www.bioxbio.com/journal/IEEE-T-SOFTWARE-ENG"
+        },
+        "ACM Transactions on Software Engineering and Methodology": {
+          "jif": 6.9,
+          "source": "https://www.ablesci.com/journal/detail?id=85mnD9"
+        },
+        "Information Processing & Management": {
+          "jif": 8.1,
+          "source": "https://www.sciencedirect.com/journal/information-processing-and-management/about/insights"
+        },
+        "Knowledge-Based Systems": {
+          "jif": 8.0,
+          "source": "https://www.sciencedirect.com/journal/knowledge-based-systems/about/insights"
+        },
+        "Engineering Applications of Artificial Intelligence": {
+          "jif": 9.0,
+          "source": "https://www.sciencedirect.com/journal/engineering-applications-of-artificial-intelligence/about/insights"
+        },
+        "Information and Software Technology": {
+          "jif": 4.6,
+          "source": "https://shop.elsevier.com/journals/subjects/physical-sciences-and-engineering/computer-science/information-systems/information-systems-general"
+        },
+        "Journal of Systems and Software": {
+          "jif": 3.8,
+          "source": "https://shop.elsevier.com/journals/subjects/physical-sciences-and-engineering/computer-science/information-systems/information-systems-general"
+        },
+        "Empirical Software Engineering": {
+          "jif": 3.4,
+          "source": "https://link.springer.com/collections/jcjfecgfii"
+        },
+        "Information Sciences": {
+          "jif": 6.0,
+          "source": "https://www.sciencedirect.com/journal/information-sciences/about/insights"
+        },
+        "Electronics": {
+          "jif": 2.9,
+          "source": "https://www.mdpi.com/journal/electronics/imprint"
+        },
+        "IEEE Access": {
+          "jif": 4.2,
+          "source": "https://ieeeaccess.ieee.org/about/bibliometrics"
+        }
+      }
+    },
+    "cnki": {
+      "editionYear": 2025,
+      "journals": {
+        "计算机研究与发展": {
+          "compositeImpactFactor": 4.262,
+          "comprehensiveImpactFactor": 2.228,
+          "source": "https://chn.oversea.cnki.net/KNavi/JournalDetail?pcode=CJFD&pykm=JFYZ&Year=&Issue=&uniplatform=OVERSEA&language=chs"
+        }
+      }
+    }
+  },
   "items": [
     {
       "title": "Code-DiTing: Automatic Evaluation of Code Generation without References or Test Cases",
@@ -173,9 +239,9 @@ window.HOMEPAGE.files["data/publications.js"] = {
       "ccf": 1
     },
     {
-      "title": "CodeScore-R: An Automated and Robust Metric for Evaluating the Functional Correctness of Code Synthesis",
+      "title": "CodeScore-R：用于评估代码合成功能准确性的自动化鲁棒指标",
       "authors": "杨光, 周宇, 陈翔, 张翔宇",
-      "venue": "Journal of Computer Research and Development (计算机研究与发展), 2024, 61(2): 291–306.",
+      "venue": "计算机研究与发展, 2024, 61(2): 291–306.",
       "ccf": 1
     },
     {

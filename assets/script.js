@@ -21,7 +21,7 @@
       error: { load: '无法加载 data/site.js。请确认它和本页在同一目录。' },
       ccf: { label: '是否使用 CCF', on: '使用 CCF', off: '不使用 CCF' },
       rank: { label: '分区体系', print: '分区体系：{name}' },
-      pub: { count: '{label} {n} 篇', countPlural: '{label} {n} 篇', sep: '；', results: '共 {n} 篇', scholar: 'Google Scholar', dblp: 'DBLP', lookup: '搜索论文：{title}（{provider}，新窗口）' },
+      pub: { count: '{label} {n} 篇', countPlural: '{label} {n} 篇', sep: '；', results: '共 {n} 篇', scholar: 'Google Scholar', dblp: 'DBLP', lookup: '搜索论文：{title}（{provider}，新窗口）', impactFactor: '影响因子: {value}', cnkiImpactFactor: '影响因子: {value}（知网复合）' },
       print: { cv: 'CV', noCcf: ' · 不使用CCF' },
       footer: { updated: '最近更新：{date}' }
     },
@@ -41,7 +41,7 @@
       error: { load: 'Cannot load data/site.js. Make sure it sits next to this page.' },
       ccf: { label: 'Use CCF', on: 'Use CCF', off: 'Do not use CCF' },
       rank: { label: 'Ranking system', print: 'Ranking: {name}' },
-      pub: { count: '{label} · {n} paper', countPlural: '{label} · {n} papers', sep: '; ', results: '{n} publications', scholar: 'Google Scholar', dblp: 'DBLP', lookup: 'Search for {title} ({provider}, new window)' },
+      pub: { count: '{label} · {n} paper', countPlural: '{label} · {n} papers', sep: '; ', results: '{n} publications', scholar: 'Google Scholar', dblp: 'DBLP', lookup: 'Search for {title} ({provider}, new window)', impactFactor: 'Impact Factor: {value}', cnkiImpactFactor: 'Impact Factor: {value} (CNKI composite)' },
       print: { cv: 'CV', noCcf: ' · no CCF' },
       footer: { updated: 'Last updated: {date}' }
     }
@@ -489,10 +489,14 @@
       return value < 9 ? { state: 'zone', value: value } : { state: 'drop' };
     }
 
+    function ccfRank(item) {
+      return item && (item.ccf === 1 || item.ccf === 2) ? item.ccf : 0;
+    }
+
     function itemBucket(item) {
       var zone = currentZone(item);
       if (zone.state === 'drop' || zone.state === 'missing') return 0;
-      var ccf = item && (item.ccf === 1 || item.ccf === 2) ? item.ccf : 0;
+      var ccf = ccfRank(item);
       if (!state.ccf) return zone.state === 'zone' ? zone.value : 0;
       if (zone.state === 'zone') {
         if (!ccf) return zone.value;
@@ -590,8 +594,18 @@
       return match ? Number(match[0]) : null;
     }
 
-    function sortItems(section, items) {
+    function sortItems(section, items, useCcf) {
       return (items || []).slice().sort(function (a, b) {
+        if (useCcf) {
+          var ccfAOrder = Number(ccfRank(b) === 1) - Number(ccfRank(a) === 1);
+          if (ccfAOrder) return ccfAOrder;
+          var impactA = pubImpactFactor(section, a);
+          var impactB = pubImpactFactor(section, b);
+          // 知网复合影响因子与 JCR 影响因子采用不同口径。
+          var jifA = impactA && impactA.type === 'jcr' ? impactA.value : -1;
+          var jifB = impactB && impactB.type === 'jcr' ? impactB.value : -1;
+          if (jifA !== jifB) return jifB - jifA;
+        }
         var order = itemOrder(section, a) - itemOrder(section, b);
         if (order) return order;
         var yearA = pubYear(a);
@@ -703,15 +717,39 @@
       refillPublications(focused ? '.seg-option[data-rank="' + focused + '"]' : null);
     }
 
-    function pubList(section, items) {
+    function pubImpactFactor(section, item) {
+      var factors = section.journalImpactFactors || {};
+      // 期刊名后用逗号接卷期，或用句点接稿件状态。
+      var journal = (item.venue || '').split(/,|\.(?=\s|$)/, 1)[0].trim();
+      var jcr = factors.jcr && factors.jcr.journals && factors.jcr.journals[journal];
+      if (jcr && Number.isFinite(jcr.jif)) return { type: 'jcr', value: jcr.jif };
+      var cnki = factors.cnki && factors.cnki.journals && factors.cnki.journals[journal];
+      if (cnki && Number.isFinite(cnki.compositeImpactFactor)) {
+        return { type: 'cnki', value: cnki.compositeImpactFactor };
+      }
+      return null;
+    }
+
+    function pubVenueText(section, item) {
+      var venue = item.venue || '';
+      var impact = pubImpactFactor(section, item);
+      if (!impact) return venue;
+      var isJcr = impact.type === 'jcr';
+      return venue + ' ' + $t(isJcr ? 'pub.impactFactor' : 'pub.cnkiImpactFactor', {
+        value: impact.value.toFixed(isJcr ? 1 : 3)
+      });
+    }
+
+    function pubList(section, items, useCcf) {
       var list = el('ol', { class: 'pubs' });
 
-      sortItems(section, items).forEach(function (item) {
+      sortItems(section, items, useCcf).forEach(function (item) {
         var entry = el('li', { 'data-reading-key': 'pub:' + item.title });
         entry.appendChild(el('p', { class: 'pub-title', text: item.title }));
         entry.appendChild(el('p', { class: 'pub-authors', html: renderAuthors(section, item) }));
         var venue = el('p', { class: 'pub-venue' });
-        venue.appendChild(el('span', { class: 'pub-venue-text', text: item.venue }));
+        var prefix = ccfRank(item) === 1 ? '[CCF-A] ' : '';
+        venue.appendChild(el('span', { class: 'pub-venue-text', text: prefix + pubVenueText(section, item) }));
         var lookups = el('span', { class: 'pub-lookups' });
         [
           { key: 'scholar', url: 'https://scholar.google.com/scholar?q=' },
@@ -803,7 +841,7 @@
         heading.appendChild(document.createTextNode(bucketLabel(section, bucket)));
         heading.appendChild(el('span', { class: 'group-count', text: ' · ' + buckets[bucket].length }));
         results.appendChild(heading);
-        results.appendChild(pubList(section, buckets[bucket]));
+        results.appendChild(pubList(section, buckets[bucket], state.ccf));
       });
       return body;
     }
