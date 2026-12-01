@@ -6,7 +6,7 @@ window.HOMEPAGE.files["data/experience.js"] = {
   },
   "items": [
     {
-      "date": "2025.11 – 2027.11",
+      "date": "2025.11 – 2027.10",
       "org": {
         "zh": "浙江大学",
         "en": "Zhejiang University"
