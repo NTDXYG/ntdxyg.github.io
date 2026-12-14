@@ -1,0 +1,68 @@
+/* 仅由生成器加载，不改变浏览器打印样式。 */
+@page {
+  size: A4; margin: 13mm 16mm 15mm;
+  @bottom-left { content: 'Guang Yang'; color: #66717b; font: 9pt Georgia; }
+  @bottom-right { content: counter(page) ' / ' counter(pages); color: #66717b; font: 9pt Georgia; }
+}
+html[data-cv] { --accent: #173e63; --ink: #17232f; --muted: #435565; --serif: Georgia, 'Times New Roman', SimSun, serif; --sans: 'Segoe UI', 'Microsoft YaHei', sans-serif; --copy: var(--serif); }
+body { font: 10pt/1.48 var(--copy); }
+.sidebar { display: flex; flex-direction: row-reverse; align-items: center; gap: 12pt; padding: 0 0 10pt; margin: 0 0 14pt; border-bottom: 1.3pt solid var(--accent); }
+.sidebar .portrait { position: static; width: 61pt; height: 76pt; object-fit: cover; border: none; margin: 0; }
+.sidebar .side-main { flex: 1; padding: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5pt 12pt; }
+.identity { flex-basis: 100%; margin: 0; }
+.identity h1 { font: bold 24pt/1.18 var(--copy); color: var(--accent); }
+.identity small { font: normal 16pt var(--copy); margin-left: 11pt; }
+.identity .role { font: 11pt/1.5 var(--sans); }
+.sidebar .metrics { margin: 0; gap: 16pt; }
+.metrics dd { font-size: 11pt; }
+.metrics dt, .side-contact, .profile-email .card-link { font-size: 9pt; }
+.sidebar .profile-email, .sidebar .side-contact { margin: 0; padding: 0; }
+.section { margin-bottom: 10pt; }
+.section h2 { font: bold 12pt/1.5 var(--sans); color: var(--accent); padding: 0 0 3pt; margin: 0 0 6pt; border-bottom: .6pt solid #afbfcd; }
+.section h2::before { display: none; }
+.interest { grid-template-columns: 91pt 1fr; }
+.interest dt, .interest dd, .primary, .pub-title { font: 10pt/1.45 var(--copy); }
+.interest dt, .pub-title { font-weight: bold; }
+.row { padding: 4pt 0 4pt 83pt; }
+.when { font: 8.7pt/1.65 var(--sans); width: 81pt; font-variant-numeric: tabular-nums; }
+.advisor, .amount, .project-meta, .note, .service-cols ul, .pub-authors, .pub-venue { font: 9pt/1.45 var(--copy); }
+.amount, .group, .service-cols h3 { font-size: 10pt; color: var(--accent); }
+.group, .note, .service-cols h3 { break-after: avoid; }
+.pubs li::before { font-size: 8.5pt; }
+.pubs .pub-venue { display: inline; margin: 0 0 0 .35em; font-style: italic; color: var(--muted); }
+#research { padding-top: 10pt; }
+.pubs .pub-authors .me { font-weight: bold; text-decoration: underline; text-underline-offset: 1.5pt; }
+.pubs .me-plain { font-weight: bold; text-decoration: none; }
+html[data-cv] .pub-ccf-a-suffix { color: var(--accent); font: 600 8pt var(--sans); white-space: nowrap; }
+
+/* 页眉左侧分三行，右侧照片与文字区等高。 */
+.layout > .sidebar { padding-bottom: 11pt !important; margin-bottom: 12pt; border-bottom: 1.2pt solid var(--accent); }
+.sidebar .portrait { width: 71pt; height: 89pt; border-radius: 0; }
+.sidebar .side-main { gap: 6pt 14pt; }
+.identity h1 { font: 700 25pt/1.2 Georgia, SimSun, serif; letter-spacing: .05em; }
+.identity small { font: 16pt Georgia, SimSun, serif; letter-spacing: .01em; color: #496075; }
+.identity .role { margin-top: 3pt; color: var(--ink); }
+.sidebar .metrics { flex: 1 0 100%; gap: 13pt; }
+.metrics div + div { border-left: .5pt solid #c2cfda; padding-left: 12pt; }
+.sidebar .print-phone, .sidebar .card-link { margin: 0; font: 9pt var(--sans); white-space: nowrap; }
+.sidebar .print-phone { order: 3; }
+.sidebar .profile-email { order: 2; }
+#research { padding-top: 0; }
+.section h2 { font: 600 12.5pt/1.4 var(--sans); border-color: #bccbd6; }
+.interest { grid-template-columns: 83pt 1fr; }
+.interest dt, .interest dd, .primary, .advisor, .project-meta { font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+.interest dt { color: var(--accent); }
+.interest dd { font-size: 9.5pt; }
+.interest + .interest { margin-top: 3pt; }
+.row { padding-block: 3pt; }
+.when { color: #465d72; }
+.group { font: 600 10pt var(--sans); letter-spacing: .02em; }
+.pubs li { padding-left: 22pt; margin-bottom: 5pt; }
+.pubs li::before { color: var(--accent); font: 9pt/1.6 Georgia; }
+.pub-title { font: bold 10pt/1.32 'Times New Roman', SimSun, serif; text-wrap: pretty; }
+.pubs li { font: 9.3pt/1.32 'Times New Roman', SimSun, serif; }
+.pubs .pub-authors, .pubs .pub-venue { font-size: inherit; font-family: inherit; line-height: inherit; }
+.pubs .pub-venue { color: #43586d; }
+#service { margin-top: 10pt; break-inside: avoid; }
+.service-cols h3 { font: 600 10.5pt var(--sans); text-shadow: none; }
+.service-cols ul { font: 9pt/1.45 var(--sans); }

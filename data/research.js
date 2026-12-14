@@ -1,8 +1,8 @@
 window.HOMEPAGE = window.HOMEPAGE || { files: {} };
 window.HOMEPAGE.files["data/research.js"] = {
   "title": {
-    "zh": "研究兴趣",
-    "en": "Research Interests"
+    "zh": "研究方向",
+    "en": "Research Directions"
   },
   "items": [
     {

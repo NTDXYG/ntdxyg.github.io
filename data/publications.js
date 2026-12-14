@@ -183,8 +183,10 @@ window.HOMEPAGE.files["data/publications.js"] = {
         "xr": 2
       },
       "title": "Semantic Consensus Decoding: Backdoor Defense for Verilog Code Generation",
-      "authors": "Yang G, Hu X, Chen X, et al.",
-      "venue": "IEEE Transactions on Software Engineering, Just Accepted.",
+      "authors": "Yang G, Hu X, Chen X, Xia X.",
+      "venue": "IEEE Transactions on Software Engineering, 2026, 52(11): 3253–3269.",
+      "doi": "10.1109/TSE.2026.3713510",
+      "bibtex": "@ARTICLE{11610927,\n  author={Yang, Guang and Hu, Xing and Chen, Xiang and Xia, Xin},\n  journal={IEEE Transactions on Software Engineering},\n  title={Semantic Consensus Decoding: Backdoor Defense for Verilog Code Generation},\n  year={2026},\n  volume={52},\n  number={11},\n  pages={3253-3269},\n  doi={10.1109/TSE.2026.3713510}}",
       "ccf": 1
     },
     {

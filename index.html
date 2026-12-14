@@ -6,6 +6,9 @@
   <title>Guang Yang · 杨光</title>
   <meta name="description" content="杨光，浙江大学博士后研究员，研究聚焦人工智能与软件工程的交叉，涵盖程序理解、生成与安全。">
   <meta name="author" content="Guang Yang · 杨光">
+  <meta property="og:image" content="assets/yg.jpg">
+  <meta name="twitter:image" content="assets/yg.jpg">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Guang Yang","alternateName":"杨光","jobTitle":"Postdoctoral Researcher","affiliation":{"@type":"Organization","name":"Zhejiang University"},"sameAs":["https://scholar.google.com/citations?user=JFoOXQwAAAAJ&hl=en","https://github.com/NTDXYG","https://orcid.org/0000-0002-3374-6680"]}</script>
   <meta property="og:type" content="profile">
   <meta property="og:title" content="Guang Yang · 杨光">
   <meta property="og:description" content="浙江大学博士后研究员，研究方向包括程序理解、生成与安全。">
@@ -30,6 +33,7 @@
       } catch (e) {}
     })();
   </script>
+  <link rel="stylesheet" href="assets/vendor/home-ui.css" media="screen">
 </head>
 <body>
   <header class="topbar">
@@ -40,8 +44,9 @@
         </div>
         <div class="layui-col-xs12 layui-col-md9 topbar-main">
           <div class="topbar-tools">
+            <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav" data-i18n="menu">目录</button>
             <nav class="content-nav" id="nav" data-i18n-label="nav.label" aria-label="Sections">
-              <a href="#research" data-i18n="nav.research">研究兴趣</a>
+              <a href="#research" data-i18n="nav.research">研究方向</a>
               <a href="#experience" data-i18n="nav.experience">教育与工作经历</a>
               <a href="#projects" data-i18n="nav.projects">科研项目</a>
               <a href="#publications" data-i18n="nav.publications">代表性成果</a>
@@ -85,18 +90,15 @@
         <p class="load-error" id="load-error" hidden data-i18n="error.load">
           无法加载 data/site.js。请确认它和本页在同一目录。
         </p>
+        <footer class="site-footer">
+          <div class="footer-inner">
+            <p id="copyright"></p>
+            <p id="updated"></p>
+          </div>
+        </footer>
       </main>
     </div>
   </div>
-
-  <footer class="site-footer">
-    <div class="layui-container">
-      <div class="footer-inner">
-        <p id="copyright"></p>
-        <p id="updated"></p>
-      </div>
-    </div>
-  </footer>
 
   <button type="button" class="back-to-top" id="back-to-top" hidden data-i18n-label="navigation.top" aria-label="回到顶部">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 13 6-6 6 6M12 7v12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -110,6 +112,10 @@
   <script src="data/projects.js"></script>
   <script src="data/publications.js"></script>
   <script src="data/service.js"></script>
+  <script src="assets/vendor/home-ui.js"></script>
+  <script>
+    if (location.protocol === 'file:') document.write('<script src="print.local.js"><\/script>');
+  </script>
   <script src="assets/script.js"></script>
 </body>
 </html>

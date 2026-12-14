@@ -10,20 +10,23 @@
       theme: { label: '主题', light: '浅色', dark: '深色', eye: '护眼' },
       nav: {
         label: '章节',
-        research: '研究兴趣',
+        research: '研究方向',
         experience: '教育与工作经历',
         projects: '科研项目',
         publications: '代表性成果',
         service: '学术服务与荣誉'
       },
-      profile: { label: '个人资料', metrics: '主要指标', cv: '简历 PDF', contact: '联系我', copy: '复制邮箱', copied: '已复制', copyFailed: '无法自动复制，请选中邮箱复制' },
+      menu: '目录', phone: '手机：',
+      cite: { label: '引用导出', copy: '复制引用', done: '已复制', manual: '请手动复制', download: '下载 .bib', close: '关闭' },
+      profile: { label: '个人资料', metrics: '主要指标', cv: '简历 PDF', contact: '与我联系', copy: '复制邮箱', copied: '已复制', copyFailed: '无法自动复制，请选中邮箱复制' },
       navigation: { top: '回到顶部' },
       error: { load: '无法加载 data/site.js。请确认它和本页在同一目录。' },
       ccf: { label: '是否使用 CCF', on: '使用 CCF', off: '不使用 CCF' },
       rank: { label: '分区体系', print: '分区体系：{name}' },
-      pub: { count: '{label} {n} 篇', countPlural: '{label} {n} 篇', sep: '；', results: '共 {n} 篇', scholar: 'Google Scholar', dblp: 'DBLP', lookup: '搜索论文：{title}（{provider}，新窗口）', impactFactor: '影响因子: {value}', cnkiImpactFactor: '影响因子: {value}（知网复合）' },
+      pub: { count: '{label} {n} 篇', countPlural: '{label} {n} 篇', sep: '；', scholar: 'Google Scholar', dblp: 'DBLP', lookup: '搜索论文：{title}（{provider}，新窗口）', impactFactor: '影响因子: {value}', cnkiImpactFactor: '影响因子: {value}（知网复合）' },
       print: { cv: 'CV', noCcf: ' · 不使用CCF' },
-      footer: { updated: '最近更新：{date}' }
+      footer: { updated: '最近更新：{date}' },
+      christmas: { music: '圣诞音乐', error: '音乐暂时无法播放', days: '距离圣诞还有 {n} 天', one: '距离圣诞还有 1 天', today: '圣诞快乐！' }
     },
     en: {
       lang: { label: 'Language' },
@@ -36,14 +39,17 @@
         publications: 'Publications',
         service: 'Service'
       },
+      menu: 'Menu', phone: 'Phone: ',
+      cite: { label: 'Export citation', copy: 'Copy citation', done: 'Copied', manual: 'Copy manually', download: 'Download .bib', close: 'Close' },
       profile: { label: 'Profile', metrics: 'Metrics', cv: 'CV · PDF', contact: 'Contact me', copy: 'Copy email', copied: 'Copied', copyFailed: 'Select the email address to copy it manually' },
       navigation: { top: 'Back to top' },
       error: { load: 'Cannot load data/site.js. Make sure it sits next to this page.' },
       ccf: { label: 'Use CCF', on: 'Use CCF', off: 'Do not use CCF' },
       rank: { label: 'Ranking system', print: 'Ranking: {name}' },
-      pub: { count: '{label} · {n} paper', countPlural: '{label} · {n} papers', sep: '; ', results: '{n} publications', scholar: 'Google Scholar', dblp: 'DBLP', lookup: 'Search for {title} ({provider}, new window)', impactFactor: 'Impact Factor: {value}', cnkiImpactFactor: 'Impact Factor: {value} (CNKI composite)' },
+      pub: { count: '{label} · {n} paper', countPlural: '{label} · {n} papers', sep: '; ', scholar: 'Google Scholar', dblp: 'DBLP', lookup: 'Search for {title} ({provider}, new window)', impactFactor: 'Impact Factor: {value}', cnkiImpactFactor: 'Impact Factor: {value} (CNKI composite)' },
       print: { cv: 'CV', noCcf: ' · no CCF' },
-      footer: { updated: 'Last updated: {date}' }
+      footer: { updated: 'Last updated: {date}' },
+      christmas: { music: 'Christmas music', error: 'Music unavailable', days: '{n} days until Christmas', one: '1 day until Christmas', today: 'Merry Christmas!' }
     }
   };
 
@@ -58,6 +64,7 @@
   };
 
   function icon(name) {
+    if (window.HomeUI) return HomeUI.icon(name);
     return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
   }
 
@@ -102,6 +109,15 @@
     }
 
     var navEl = document.getElementById('nav');
+    var menu = document.querySelector('.menu-toggle');
+    function closeMenu() { menu.setAttribute('aria-expanded', 'false'); }
+    menu.addEventListener('click', function () {
+      menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.addEventListener('click', function (event) { if (!menu.contains(event.target)) closeMenu(); });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') { closeMenu(); menu.focus(); }
+    });
     var sidebarEl = document.getElementById('sidebar');
     var contentEl = document.getElementById('content-body');
     var copyrightEl = document.getElementById('copyright');
@@ -168,10 +184,17 @@
     });
 
     setTheme(root.dataset.theme);
+    langSelect.parentElement.insertAdjacentHTML('afterbegin', icon('globe'));
 
     function fillStaticText() {
       $('[data-i18n]').each(function () {
-        $(this).text($t(this.getAttribute('data-i18n')));
+        var label = $t(this.getAttribute('data-i18n'));
+        this.textContent = label;
+        if (this.dataset.themeValue) {
+          this.title = label;
+          this.setAttribute('aria-label', label);
+          this.innerHTML = icon(this.dataset.themeValue);
+        }
       });
       $('[data-i18n-label]').each(function () {
         this.setAttribute('aria-label', $t(this.getAttribute('data-i18n-label')));
@@ -208,10 +231,161 @@
       return node;
     }
 
+    var metricsShown = false;
+    function countMetrics(metrics) {
+      if (metricsShown) return;
+      metricsShown = true;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var counters = [];
+      metrics.querySelectorAll('dd').forEach(function (dd) {
+        var value = dd.textContent;
+        var match = value.match(/^(\d+)(\+?)$/);
+        if (!match) return;
+        var live = el('span', { class: 'metric-live', 'aria-hidden': 'true', text: '0' + match[2] });
+        dd.replaceChildren(el('span', { class: 'metric-final', text: value }), live);
+        counters.push({ node: live, target: Number(match[1]), suffix: match[2] });
+      });
+      var start;
+      function tick(now) {
+        if (!metrics.isConnected) return;
+        if (start === undefined) start = now;
+        var progress = Math.min(1, (now - start) / 1200);
+        var fraction = 1 - Math.pow(1 - progress, 3);
+        counters.forEach(function (counter) {
+          counter.node.textContent = Math.floor(counter.target * fraction) + counter.suffix;
+        });
+        if (progress < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    var holidayCard, music, track;
+    function holiday() {
+      if (!holidayCard) {
+        holidayCard = el('div', { class: 'side-card christmas-card' });
+        holidayCard.innerHTML = '<canvas width="600" height="400" aria-hidden="true"></canvas><div class="holiday-bar"><span class="holiday-countdown"></span><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="mute" d="M3 3l18 18"/></svg></button></div>';
+        var button = holidayCard.querySelector('button');
+        button.onclick = async function () {
+          if (track) {
+            track.stop();
+            track = null;
+            button.setAttribute('aria-pressed', 'false');
+            music.suspend();
+            return;
+          }
+          button.disabled = true;
+          try {
+            if (!music) music = new AudioContext();
+            await music.resume();
+            track = music.createBufferSource();
+            track.buffer = chimes(music);
+            track.loop = true;
+            track.connect(music.destination);
+            track.start();
+            button.setAttribute('aria-pressed', 'true');
+          } catch (err) {
+            track = null;
+            button.title = $t('christmas.error');
+            button.setAttribute('aria-label', button.title);
+          } finally { button.disabled = false; }
+        };
+        drawTree(holidayCard.querySelector('canvas'));
+        window.setInterval(function () {
+          if (!document.hidden) updateChristmas();
+        }, 60 * 60 * 1000);
+      }
+      var toggle = holidayCard.querySelector('button');
+      toggle.title = $t('christmas.music');
+      toggle.setAttribute('aria-label', toggle.title);
+      return holidayCard;
+    }
+
+    function updateChristmas() {
+      if (!holidayCard) return;
+      // 用资料配置的时区计算当地自然日。
+      var timezone = state.data && state.data.profile.meta && state.data.profile.meta.timezone || 'Asia/Shanghai';
+      var parts = new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+      var date = {};
+      parts.forEach(function (part) { date[part.type] = Number(part.value); });
+      var year = date.year;
+      var day = Date.UTC(date.year, date.month - 1, date.day) / 86400000;
+
+      var target = Date.UTC(year, 11, 25) / 86400000;
+      if (target < day) target = Date.UTC(year + 1, 11, 25) / 86400000;
+      var n = Math.round(target - day);
+      holidayCard.querySelector('.holiday-countdown').textContent = $t('christmas.' + (n === 0 ? 'today' : n === 1 ? 'one' : 'days'), { n: n });
+    }
+
+    // 用衰减泛音合成《铃儿响叮当》，延音折回循环开头。
+    function chimes(ctx) {
+      var rate = 22050, beat = 10584;
+      var tune = 'EEE-EEE-EGCDE---FFFFFEEEEDDE D-G-EEE-EEE-EGCDE---FFFFFEEEGGFD C---'.replace(/ /g, '');
+      var buffer = ctx.createBuffer(1, beat * tune.length, rate);
+      var samples = buffer.getChannelData(0);
+      function bell(hz, start, volume) {
+        for (var i = 0; i < rate * 2; i++) {
+          var t = i / rate, a = t * hz * 2 * Math.PI;
+          samples[(start + i) % samples.length] += volume * Math.min(1, t * 100) * Math.exp(-4 * t) * (Math.sin(a) + .24 * Math.sin(a * 2.01) + .11 * Math.sin(a * 3));
+        }
+      }
+      Array.from(tune).forEach(function (note, i) {
+        if (note !== '-') bell({C:523.25,D:587.33,E:659.25,F:698.46,G:784}[note], i * beat, .14);
+        if (i % 2 === 0) bell([131,131,131,131,175,131,196,196,131,131,131,131,175,131,196,131][i >> 2] * (i % 4 ? 1.5 : 1), i * beat, .075);
+      });
+      return buffer;
+    }
+
+    function drawTree(canvas) {
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      var tau = 2 * Math.PI, random = Math.random;
+      var particles = Array.from({length: 1750}, function (_, i) {
+        var ribbon = i < 320, h = ribbon ? i / 320 : Math.sqrt(random());
+        var radius = (6 + 154 * h) * (ribbon ? 1.04 : (.75 + .25 * Math.cos(h * tau * 6)) * Math.sqrt(random()));
+        return { h: h, r: radius, a: ribbon ? h * tau * 3.7 : random() * tau,
+          size: ribbon ? 1.8 : i % 23 ? .7 + random() * 1.7 : 4,
+          color: ribbon ? '#ffda85' : i % 23 === 0 ? '#ff605b' : ['#45e6ba','#159c92','#8ff5ce','#ffedbb'][i % 4] };
+      });
+      var snow = Array.from({length: 85}, function () { return [random()*600,random()*400,random()*2+.6]; });
+      function paint(t) {
+        ctx.clearRect(0,0,600,400);
+        ctx.fillStyle = '#e1f6ff';
+        snow.forEach(function (s) {
+          ctx.globalAlpha = s[2] * .24;
+          ctx.beginPath(); ctx.arc(s[0]+9*Math.sin(t+s[1]),(s[1]+t*s[2]*12)%400,s[2],0,tau); ctx.fill();
+        });
+        ctx.globalCompositeOperation = 'lighter';
+        particles.forEach(function (p,i) {
+          var angle = p.a + t * .35, z = Math.sin(angle);
+          var x = 300 + p.r * Math.cos(angle), y = 55 + p.h * 286 + p.r * z * .16;
+          var light = (.64 + .32*z) * (.8 + .2*Math.sin(i + t*2));
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = light * .09; ctx.beginPath(); ctx.arc(x,y,p.size*2.8,0,tau); ctx.fill();
+          ctx.globalAlpha = light; ctx.beginPath(); ctx.arc(x,y,p.size,0,tau); ctx.fill();
+        });
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.save(); ctx.translate(300,39); ctx.globalAlpha = .88 + .12*Math.sin(t*2);
+        ctx.shadowColor = '#ffc354'; ctx.shadowBlur = 22; ctx.fillStyle = '#ffe7a2'; ctx.beginPath();
+        for (var i=0; i<10; i++) {
+          var a = i*tau/10, r = i%2 ? 9 : 21;
+          ctx.lineTo(r*Math.sin(a),-r*Math.cos(a));
+        }
+        ctx.fill(); ctx.restore();
+      }
+      var motion = matchMedia('(prefers-reduced-motion: reduce)'), visible = false, timer, frame = 0;
+      function sync() {
+        clearInterval(timer);
+        if (visible && !document.hidden && !motion.matches) timer = setInterval(function () { paint(++frame / 24); }, 1000 / 24);
+      }
+      paint(0);
+      new IntersectionObserver(function (entries) { visible = entries[entries.length-1].isIntersecting; sync(); }).observe(canvas);
+      motion.addEventListener('change', sync);
+      document.addEventListener('visibilitychange', sync);
+    }
+
     function renderSidebar() {
       var p = state.data.profile;
-      sidebarEl.innerHTML = '';
-
+      sidebarEl.replaceChildren();
       sidebarEl.appendChild(el('img', {
         class: 'portrait',
         src: p.photo,
@@ -234,16 +408,19 @@
         metrics.appendChild(row);
       });
       main.appendChild(metrics);
+      countMetrics(metrics);
 
       var contacts = el('ul', { class: 'side-contact' });
       (p.contacts || []).forEach(function (contact) {
-        var node = el('a', { href: contact.href });
+        var node = el('a', { href: contact.href, 'data-brand': contact.icon });
         if (contact.external) {
           node.setAttribute('target', '_blank');
           node.setAttribute('rel', 'noopener');
         }
         node.innerHTML = icon(contact.icon) + '<span></span>';
-        node.querySelector('span').textContent = T(contact.label);
+        var label = T(contact.label);
+        node.setAttribute('aria-label', label);
+        node.querySelector('span').textContent = label === 'Google Scholar' ? 'Scholar' : label;
 
         var item = el('li');
         item.appendChild(node);
@@ -251,69 +428,38 @@
       });
 
       var actions = el('div', { class: 'profile-actions' });
-      var printBtn = el('button', { class: 'profile-action action-primary cv-print', type: 'button' });
-      printBtn.addEventListener('click', function () { window.print(); });
+      var rank = state.rank || 'jcr';
+      var ccf = state.ccf === false ? 'no-ccf' : 'ccf';
+      var printBtn = el('a', { class: 'profile-action action-primary cv-print', href: 'cv/' + rank + '/' + ccf + '/Guang-Yang-A-' + state.lang + '.pdf', target: '_blank', rel: 'noopener' });
       printBtn.innerHTML = icon('cv');
       printBtn.appendChild(el('span', { text: $t('profile.cv') }));
       actions.appendChild(printBtn);
+
       if (p.collaboration && p.collaboration.email) {
-        var contactBtn = el('a', { class: 'profile-action action-secondary', href: 'mailto:' + p.collaboration.email });
-        contactBtn.innerHTML = icon('mail');
-        contactBtn.appendChild(el('span', { text: $t('profile.contact') }));
-        actions.appendChild(contactBtn);
+        var contactAction = el('a', { class: 'profile-action action-secondary', href: 'mailto:' + p.collaboration.email });
+        contactAction.innerHTML = icon('mail');
+        contactAction.appendChild(el('span', { text: $t('profile.contact') }));
+        actions.appendChild(contactAction);
       }
       main.appendChild(actions);
       main.appendChild(contacts);
-
-      if (p.collaboration) {
-        var card = el('section', { class: 'side-block side-card' });
-        card.appendChild(el('p', { class: 'card-title', text: T(p.collaboration.title) }));
-        card.appendChild(el('p', { class: 'card-text', text: T(p.collaboration.text) }));
-        var mail = el('a', { class: 'card-link', href: 'mailto:' + p.collaboration.email });
-        mail.innerHTML = icon('mail') + '<span></span>';
-        mail.querySelector('span').textContent = p.collaboration.email;
-        var emailRow = el('div', { class: 'email-row' });
-        emailRow.appendChild(mail);
-        if (p.collaboration.email) {
-          var copyButton = el('button', { class: 'email-copy', type: 'button', 'aria-label': $t('profile.copy'), title: $t('profile.copy'), html: icon('copy') });
-          var feedback = el('span', { class: 'copy-feedback', role: 'status', 'aria-live': 'polite' });
-          var feedbackTimer;
-          copyButton.addEventListener('click', function () {
-            clearTimeout(feedbackTimer);
-            feedback.textContent = '';
-            copyButton.disabled = true;
-            var copying = navigator.clipboard && navigator.clipboard.writeText
-              ? navigator.clipboard.writeText(p.collaboration.email)
-              : Promise.reject(new Error('Clipboard unavailable'));
-            copying.then(function () {
-              layer.msg($t('profile.copied'), { time: 500 });
-            }).catch(function () {
-              var selection = window.getSelection();
-              var range = document.createRange();
-              range.selectNodeContents(mail.querySelector('span'));
-              selection.removeAllRanges();
-              selection.addRange(range);
-              feedback.textContent = $t('profile.copyFailed');
-            }).then(function () {
-              copyButton.disabled = false;
-              feedbackTimer = setTimeout(function () { feedback.textContent = ''; }, 4000);
-            });
-          });
-          emailRow.appendChild(copyButton);
-          card.appendChild(emailRow);
-          card.appendChild(feedback);
-        } else card.appendChild(emailRow);
-        main.appendChild(card);
+      if (location.protocol === 'file:' && window.localPrintPhone) {
+        var phone = el('span', { class: 'print-only print-phone' });
+        phone.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>';
+        phone.append(window.localPrintPhone);
+        main.appendChild(phone);
       }
 
       sidebarEl.appendChild(main);
 
       if (p.meta) {
+        sidebarEl.appendChild(holiday());
         var meta = el('div', { class: 'side-meta' });
         var item = el('p', { class: 'meta-item' });
         item.innerHTML = icon('clock') + '<span class="local-time"></span>';
         meta.appendChild(item);
         sidebarEl.appendChild(meta);
+        updateChristmas();
         tickClock();
       }
     }
@@ -328,7 +474,9 @@
 
       (section.items || []).forEach(function (item) {
         var row = el('div', { class: 'interest' });
-        row.appendChild(el('dt', { text: T(item.term) }));
+        var term = el('dt', { text: T(item.term) });
+        term.insertAdjacentHTML('afterbegin', icon(['generate', 'understand', 'security'][list.childElementCount]));
+        row.appendChild(term);
         row.appendChild(el('dd', { text: T(item.desc) }));
         list.appendChild(row);
       });
@@ -739,6 +887,83 @@
       });
     }
 
+    function bibtex(item) {
+      if (item.bibtex) return item.bibtex;
+      var venue = item.venue || '';
+      var conference = /\b(?:conference|symposium|workshop|proceedings)\b/i.test(venue);
+      var source = venue.split(/[,\.]\s+(?=\d{4}|Just Accepted|Major Revision)/i)[0];
+      var year = venue.match(/\b(?:19|20)\d{2}\b/);
+      var volume = venue.match(/\d{4},\s*(\d+)(?:\((\d+)\))?/);
+      var pages = venue.match(/:\s*(\d+)(?:[–—-]+(\d+))?\.?$/);
+      var status = venue.match(/Just Accepted|Major Revision|Available online/i);
+      var authors = authorTokens(item).map(function (token) {
+        var name = token.replace(/\*/g, '').trim().replace(/\.$/, '');
+        if (/^et al$/i.test(name)) return 'others';
+        return name.replace(/^(\S+) ([A-Z])$/, '$1, $2.');
+      });
+      var fields = { title: '{' + item.title + '}', author: authors.join(' and ') };
+      fields[conference ? 'booktitle' : 'journal'] = source;
+      if (year) fields.year = year[0];
+      if (volume) fields.volume = volume[1];
+      if (volume && volume[2]) fields.number = volume[2];
+      if (pages && pages[2]) fields.pages = pages[1] + '--' + pages[2];
+      else if (pages) fields.eid = pages[1];
+      if (status) fields.note = status[0];
+      var key = authors[0].split(',')[0] + (fields.year || '') + item.title.replace(/[^a-z0-9]/gi, '').slice(0, 24);
+      var lines = Object.keys(fields).map(function (field) {
+        return '  ' + field + ' = {' + fields[field].replace(/[&%_#$]/g, '\\$&') + '}';
+      });
+      return (conference ? '@inproceedings' : '@article') + '{' + key + ',\n' + lines.join(',\n') + '\n}';
+    }
+
+    function showBibtex(item) {
+      var dialog = el('dialog', { class: 'bib-dialog', 'aria-label': 'BibTeX' });
+      var source = bibtex(item);
+      var bar = el('div', { class: 'bib-bar' });
+      var book = el('span', { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v14H7a2 2 0 0 0 0 4h12V3M5 3v16M9 8h6M9 12h4"/></svg>' });
+      var download = el('a', { class: 'bib-download', href: URL.createObjectURL(new Blob([source], { type: 'application/x-bibtex;charset=utf-8' })), download: (item.title || 'citation').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') + '.bib', 'aria-label': $t('cite.download') });
+      download.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"/></svg>');
+      download.appendChild(document.createTextNode($t('cite.download')));
+      var copy = el('button', { type: 'button', class: 'bib-copy', 'aria-live': 'polite' });
+      var close = el('button', { type: 'button', class: 'bib-close', text: '×', 'aria-label': $t('cite.close') });
+      bar.append(book, el('strong', { text: 'BibTeX' }), el('span', { class: 'bib-label', text: $t('cite.label') }), download, copy, close);
+
+      var code = el('pre', { tabindex: '0', 'aria-label': 'BibTeX' });
+      source.split('\n').forEach(function (line, index) {
+        var row = el('span', { class: 'bib-line', 'data-line': index + 1 });
+        var key = line.match(/^(@\w+|\s*\w+(?=\s*=))/);
+        if (key) row.appendChild(el('em', { text: key[0] }));
+        row.append(line.slice(key ? key[0].length : 0));
+        code.appendChild(row);
+      });
+
+      var reset;
+      function showCopyState(state) {
+        copy.classList.toggle('is-copied', state === 'done');
+        copy.innerHTML = icon(state === 'done' ? 'check' : 'copy');
+        copy.append($t('cite.' + state));
+      }
+      showCopyState('copy');
+      copy.onclick = async function () {
+        clearTimeout(reset);
+        try {
+          await navigator.clipboard.writeText(source);
+          showCopyState('done');
+        } catch {
+          if (!dialog.open) return;
+          code.focus();
+          window.getSelection().selectAllChildren(code);
+          showCopyState('manual');
+        }
+        reset = setTimeout(function () { showCopyState('copy'); }, 2000);
+      };
+      close.onclick = function () { dialog.close(); };
+      dialog.onclose = function () { clearTimeout(reset); dialog.remove(); };
+      dialog.append(bar, code);
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    }
+
     function pubList(section, items, useCcf) {
       var list = el('ol', { class: 'pubs' });
 
@@ -750,18 +975,32 @@
           title.appendChild(el('span', { class: 'pub-ccf-a pub-ccf-a-suffix', text: ' [CCF-A]' }));
         }
         entry.appendChild(title);
-        entry.appendChild(el('p', { class: 'pub-authors', html: renderAuthors(section, item) }));
+        var authors = el('p', { class: 'pub-authors' });
+        var firstAuthor = selfIndex(section, item) === 0;
+        if (firstAuthor) {
+          var star = authorTokens(item)[0].includes('*') ? '<sup>*</sup>' : '';
+          authors.innerHTML = '<span class="me">Yang</span>' + star + ' et al.';
+        } else {
+          authors.innerHTML = renderAuthors(section, item);
+        }
+        if (item.venue) authors.appendChild(el('span', { class: 'pub-source', text: ' ' + item.venue }));
+        entry.appendChild(authors);
+        if (firstAuthor) entry.insertBefore(el('p', { class: 'pub-authors print-only', html: '<span class="me">Yang</span>' + (authorTokens(item)[0].includes('*') ? '<sup>*</sup>' : '') + ' et al.' }), authors);
+        if (firstAuthor) authors.classList.add('pub-short');
         var venue = el('p', { class: 'pub-venue' });
         var venueText = el('span', { class: 'pub-venue-text' });
         if (isCcfA) {
-          venueText.appendChild(el('span', { class: 'pub-ccf-a pub-ccf-a-prefix', text: '[CCF-A] ' }));
+          venueText.appendChild(el('span', { class: 'pub-ccf-a pub-ccf-a-prefix', text: 'CCF-A' }));
         }
-        venueText.appendChild(document.createTextNode(item.venue || ''));
+        venue.appendChild(el('span', { class: 'print-only', text: item.venue || '' }));
         var impactText = pubImpactFactorText(section, item);
         if (impactText) {
-          venueText.appendChild(el('span', { class: 'pub-impact-factor', text: ' ' + impactText }));
+          var impact = el('span', { class: 'pub-impact-factor', title: impactText });
+          impact.appendChild(el('span', { class: 'lookup-full', text: impactText }));
+          impact.appendChild(el('span', { class: 'lookup-short', text: impactText.replace(/^影响因子[:：]\s*/, 'IF ') }));
+          venueText.appendChild(impact);
         }
-        venue.appendChild(venueText);
+        if (venueText.childElementCount) venue.appendChild(venueText);
         var lookups = el('span', { class: 'pub-lookups' });
         [
           { key: 'scholar', url: 'https://scholar.google.com/scholar?q=' },
@@ -775,6 +1014,15 @@
           lookup.appendChild(el('span', { class: provider.key === 'scholar' ? 'lookup-full' : '', text: $t('pub.' + provider.key) + ' ↗' }));
           if (provider.key === 'scholar') lookup.appendChild(el('span', { class: 'lookup-short', 'aria-hidden': 'true', text: 'Scholar ↗' }));
           lookups.appendChild(lookup);
+        });
+        var cite = el('button', { type: 'button', text: 'BibTeX', 'aria-label': 'BibTeX: ' + item.title, 'aria-haspopup': 'dialog' });
+        cite.onclick = function () { showBibtex(item); };
+        lookups.appendChild(cite);
+        ['doi', 'pdf', 'code', 'dataset'].forEach(function (field) {
+          var url = item[field];
+          if (!url) return;
+          if (field === 'doi' && /^10\./.test(url)) url = 'https://doi.org/' + url;
+          if (/^https?:\/\//i.test(url)) lookups.appendChild(el('a', { href: url, text: field.toUpperCase(), target: '_blank', rel: 'noopener noreferrer' }));
         });
         venue.appendChild(lookups);
         entry.appendChild(venue);
@@ -841,10 +1089,6 @@
       bar.appendChild(switches);
 
       body.appendChild(bar);
-      body.appendChild(el('p', {
-        class: 'pub-result-count', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true',
-        text: $t('pub.results', { n: buckets[1].length + buckets[2].length })
-      }));
       var results = el('div', { class: 'pub-results' });
       body.appendChild(results);
       bucketKeys(buckets).forEach(function (bucket) {
@@ -907,8 +1151,8 @@
 
     function renderContent() {
       contentEl.innerHTML = '';
-      contentEl.appendChild(el('p', { class: 'lede', text: T(state.data.intro) }));
-
+      var intro = T(window.HOMEPAGE.files['data/site.js'].intro);
+      if (intro) contentEl.appendChild(el('p', { class: 'print-only cv-intro', text: intro }));
       (state.data.sections || []).forEach(function (section) {
         var node = el('section', { class: 'section', id: section.id });
         node.appendChild(el('h2', { text: T(section.title) }));
@@ -1007,6 +1251,7 @@
 
     function updateActive() {
       if (backToTop) backToTop.hidden = window.scrollY < 500;
+      if (topbar) topbar.classList.toggle('is-scrolled', window.scrollY >= 24);
       var links = Array.prototype.slice.call(navEl.querySelectorAll('a'));
       var sections = links
         .map(function (link) { return document.getElementById(link.getAttribute('href').slice(1)); })
@@ -1068,7 +1313,11 @@
 
     function loadQuip() {
       var quip = state.data && state.data.site && state.data.site.quip;
-      if (quip === false || quip === '' || !quipEl || !window.fetch) return;
+      if (quip === false || quip === '' || !quipEl) return;
+      var localQuotes = ['学而不思则罔，思而不学则殆。', '纸上得来终觉浅，绝知此事要躬行。', '博观而约取，厚积而薄发。'];
+      quipText = '「' + localQuotes[Math.floor(Math.random() * localQuotes.length)] + '」';
+      paintQuip();
+      if (!window.fetch) return;
 
       var url = typeof quip === 'string' ? quip : DEFAULT_QUIP;
 
