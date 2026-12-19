@@ -165,6 +165,12 @@ window.HOMEPAGE.files["data/publications.js"] = {
   },
   "items": [
     {
+      "title": "PRO-DIFF: Detecting Backdoor Triggers in Code LLMs via Memorization-Generalization Differences",
+      "authors": "Yang G, Hu X, Chen X, Dong Y, Xia X.",
+      "venue": "IEEE/ACM International Conference on Software Engineering (ICSE), 2027. Just Accept.",
+      "ccf": 1
+    },
+    {
       "title": "Code-DiTing: Automatic Evaluation of Code Generation without References or Test Cases",
       "authors": "Yang G, Zhou Y, Chen X, et al.",
       "venue": "IEEE/ACM International Conference on Automated Software Engineering (ASE), 2025: 154–165.",
