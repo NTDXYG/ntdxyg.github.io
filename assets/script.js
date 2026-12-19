@@ -318,9 +318,16 @@
 
     // 用衰减泛音合成《铃儿响叮当》，延音折回循环开头。
     function chimes(ctx) {
-      var rate = 22050, beat = 10584;
-      var tune = 'EEE-EEE-EGCDE---FFFFFEEEEDDE D-G-EEE-EEE-EGCDE---FFFFFEEEGGFD C---'.replace(/ /g, '');
-      var buffer = ctx.createBuffer(1, beat * tune.length, rate);
+      // 《We Wish You a Merry Christmas》：每小节六个八分音符，B 表示降 B，末尾接弱起。
+      var rate = 22050, step = 6300;
+      var pitch = { C:523.25, D:587.33, E:659.25, F:698.46, G:784, A:880, B:932.33 };
+      var bars = [
+        ['F-FGFE', 174.61], ['D-D-G-', 196], ['G-GAGF', 196], ['E-E-C-', 130.81],
+        ['A-ABAG', 220], ['F-D-C-', 116.54], ['C-D-G-', 130.81], ['E-F-C-', 174.61],
+        ['F-F-F-', 174.61], ['E---E-', 130.81], ['F-E-D-', 146.83], ['C---C-', 130.81],
+        ['A-ABAG', 174.61], ['F-D-C-', 116.54], ['C-D-G-', 130.81], ['E-F-C-', 174.61]
+      ];
+      var buffer = ctx.createBuffer(1, step * 6 * bars.length, rate);
       var samples = buffer.getChannelData(0);
       function bell(hz, start, volume) {
         for (var i = 0; i < rate * 2; i++) {
@@ -328,9 +335,14 @@
           samples[(start + i) % samples.length] += volume * Math.min(1, t * 100) * Math.exp(-4 * t) * (Math.sin(a) + .24 * Math.sin(a * 2.01) + .11 * Math.sin(a * 3));
         }
       }
-      Array.from(tune).forEach(function (note, i) {
-        if (note !== '-') bell({C:523.25,D:587.33,E:659.25,F:698.46,G:784}[note], i * beat, .14);
-        if (i % 2 === 0) bell([131,131,131,131,175,131,196,196,131,131,131,131,175,131,196,131][i >> 2] * (i % 4 ? 1.5 : 1), i * beat, .075);
+      bars.forEach(function (bar, i) {
+        var start = (6 * i + 2) * step;
+        Array.from(bar[0]).forEach(function (note, j) {
+          if (note !== '-') bell(pitch[note], start + j * step, .12);
+        });
+        bell(bar[1], start, .065);
+        bell(bar[1] * 1.5, start + 2 * step, .04);
+        bell(bar[1] * 2, start + 4 * step, .03);
       });
       return buffer;
     }
