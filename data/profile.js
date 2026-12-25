@@ -29,7 +29,7 @@ window.HOMEPAGE.files["data/profile.js"] = {
       }
     },
     {
-      "value": "19",
+      "value": "20",
       "label": {
         "zh": "H-Index",
         "en": "H-Index"
