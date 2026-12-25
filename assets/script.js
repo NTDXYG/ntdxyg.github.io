@@ -26,7 +26,7 @@
       pub: { count: '{label} {n} 篇', countPlural: '{label} {n} 篇', sep: '；', scholar: 'Google Scholar', dblp: 'DBLP', lookup: '搜索论文：{title}（{provider}，新窗口）', impactFactor: '影响因子: {value}', cnkiImpactFactor: '影响因子: {value}（知网复合）' },
       print: { cv: 'CV', noCcf: ' · 不使用CCF' },
       footer: { updated: '最近更新：{date}' },
-      christmas: { music: '圣诞音乐', error: '音乐暂时无法播放', days: '距离圣诞还有 {n} 天', one: '距离圣诞还有 1 天', today: '圣诞快乐！' }
+      newYear: { music: '元旦音乐', error: '音乐暂时无法播放', days: '距离元旦还有 {n} 天', one: '距离元旦还有 1 天', today: '元旦快乐！' }
     },
     en: {
       lang: { label: 'Language' },
@@ -49,7 +49,7 @@
       pub: { count: '{label} · {n} paper', countPlural: '{label} · {n} papers', sep: '; ', scholar: 'Google Scholar', dblp: 'DBLP', lookup: 'Search for {title} ({provider}, new window)', impactFactor: 'Impact Factor: {value}', cnkiImpactFactor: 'Impact Factor: {value} (CNKI composite)' },
       print: { cv: 'CV', noCcf: ' · no CCF' },
       footer: { updated: 'Last updated: {date}' },
-      christmas: { music: 'Christmas music', error: 'Music unavailable', days: '{n} days until Christmas', one: '1 day until Christmas', today: 'Merry Christmas!' }
+      newYear: { music: 'New Year music', error: 'Music unavailable', days: '{n} days until New Year', one: '1 day until New Year', today: 'Happy New Year!' }
     }
   };
 
@@ -262,7 +262,7 @@
     var holidayCard, music, track;
     function holiday() {
       if (!holidayCard) {
-        holidayCard = el('div', { class: 'side-card christmas-card' });
+        holidayCard = el('div', { class: 'side-card new-year-card' });
         holidayCard.innerHTML = '<canvas width="600" height="400" aria-hidden="true"></canvas><div class="holiday-bar"><span class="holiday-countdown"></span><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/><path class="mute" d="M3 3l18 18"/></svg></button></div>';
         var button = holidayCard.querySelector('button');
         button.onclick = async function () {
@@ -285,22 +285,22 @@
             button.setAttribute('aria-pressed', 'true');
           } catch (err) {
             track = null;
-            button.title = $t('christmas.error');
+            button.title = $t('newYear.error');
             button.setAttribute('aria-label', button.title);
           } finally { button.disabled = false; }
         };
         drawTree(holidayCard.querySelector('canvas'));
         window.setInterval(function () {
-          if (!document.hidden) updateChristmas();
+          if (!document.hidden) updateNewYear();
         }, 60 * 60 * 1000);
       }
       var toggle = holidayCard.querySelector('button');
-      toggle.title = $t('christmas.music');
+      toggle.title = $t('newYear.music');
       toggle.setAttribute('aria-label', toggle.title);
       return holidayCard;
     }
 
-    function updateChristmas() {
+    function updateNewYear() {
       if (!holidayCard) return;
       // 用资料配置的时区计算当地自然日。
       var timezone = state.data && state.data.profile.meta && state.data.profile.meta.timezone || 'Asia/Shanghai';
@@ -310,22 +310,20 @@
       var year = date.year;
       var day = Date.UTC(date.year, date.month - 1, date.day) / 86400000;
 
-      var target = Date.UTC(year, 11, 25) / 86400000;
-      if (target < day) target = Date.UTC(year + 1, 11, 25) / 86400000;
+      var target = Date.UTC(year, 0, 1) / 86400000;
+      if (target < day) target = Date.UTC(year + 1, 0, 1) / 86400000;
       var n = Math.round(target - day);
-      holidayCard.querySelector('.holiday-countdown').textContent = $t('christmas.' + (n === 0 ? 'today' : n === 1 ? 'one' : 'days'), { n: n });
+      holidayCard.querySelector('.holiday-countdown').textContent = $t('newYear.' + (n === 0 ? 'today' : n === 1 ? 'one' : 'days'), { n: n });
     }
 
-    // 用衰减泛音合成《铃儿响叮当》，延音折回循环开头。
+    // 用明亮的钟琴泛音合成短促的元旦旋律，延音折回循环开头。
     function chimes(ctx) {
-      // 《We Wish You a Merry Christmas》：每小节六个八分音符，B 表示降 B，末尾接弱起。
-      var rate = 22050, step = 6300;
-      var pitch = { C:523.25, D:587.33, E:659.25, F:698.46, G:784, A:880, B:932.33 };
+      // 欢快的上行主题，加入低音和弦，让音乐与烟花的节奏更贴合。
+      var rate = 22050, step = 5600;
+      var pitch = { C:523.25, D:587.33, E:659.25, F:698.46, G:784, A:880, B:987.77, c:1046.5 };
       var bars = [
-        ['F-FGFE', 174.61], ['D-D-G-', 196], ['G-GAGF', 196], ['E-E-C-', 130.81],
-        ['A-ABAG', 220], ['F-D-C-', 116.54], ['C-D-G-', 130.81], ['E-F-C-', 174.61],
-        ['F-F-F-', 174.61], ['E---E-', 130.81], ['F-E-D-', 146.83], ['C---C-', 130.81],
-        ['A-ABAG', 174.61], ['F-D-C-', 116.54], ['C-D-G-', 130.81], ['E-F-C-', 174.61]
+        ['CDE-G', 130.81], ['G-GAB', 196], ['cBAG-E', 164.81], ['E-GC--', 130.81],
+        ['CDE-G', 130.81], ['G-ABc', 196], ['cBAG-E', 164.81], ['G---C-', 130.81]
       ];
       var buffer = ctx.createBuffer(1, step * 6 * bars.length, rate);
       var samples = buffer.getChannelData(0);
@@ -347,42 +345,117 @@
       return buffer;
     }
 
+    // 元旦卡片：金色年份和祝福语居中作主体，烟花只在两侧上空绽放作为陪衬，避免遮挡文字。
     function drawTree(canvas) {
       var ctx = canvas.getContext('2d');
       if (!ctx) return;
-      var tau = 2 * Math.PI, random = Math.random;
-      var particles = Array.from({length: 1750}, function (_, i) {
-        var ribbon = i < 320, h = ribbon ? i / 320 : Math.sqrt(random());
-        var radius = (6 + 154 * h) * (ribbon ? 1.04 : (.75 + .25 * Math.cos(h * tau * 6)) * Math.sqrt(random()));
-        return { h: h, r: radius, a: ribbon ? h * tau * 3.7 : random() * tau,
-          size: ribbon ? 1.8 : i % 23 ? .7 + random() * 1.7 : 4,
-          color: ribbon ? '#ffda85' : i % 23 === 0 ? '#ff605b' : ['#45e6ba','#159c92','#8ff5ce','#ffedbb'][i % 4] };
+      var tau = 2 * Math.PI, random = Math.random, W = 600, H = 400;
+      var gold = ['#ffd98a', '#ffc24d', '#fff0bf'], red = ['#ffb3a0', '#ff9a7a', '#ffe0c8'];
+      var stars = Array.from({ length: 70 }, function () {
+        return { x: random() * W, y: random() * H * .7, r: .3 + random() * .9, p: random() * tau };
       });
-      var snow = Array.from({length: 85}, function () { return [random()*600,random()*400,random()*2+.6]; });
-      function paint(t) {
-        ctx.clearRect(0,0,600,400);
-        ctx.fillStyle = '#e1f6ff';
-        snow.forEach(function (s) {
-          ctx.globalAlpha = s[2] * .24;
-          ctx.beginPath(); ctx.arc(s[0]+9*Math.sin(t+s[1]),(s[1]+t*s[2]*12)%400,s[2],0,tau); ctx.fill();
+      var rockets = [], fireworks = [], nextLaunch = .3, lastTime = 0;
+      // 每个字符单独定位以得到均匀的字距，兼容不支持 letterSpacing 的浏览器。
+      function tracked(text, x, y, spacing) {
+        var widths = Array.prototype.map.call(text, function (ch) { return ctx.measureText(ch).width; });
+        var total = widths.reduce(function (sum, w) { return sum + w; }, 0) + spacing * (text.length - 1);
+        var cursor = x - total / 2;
+        Array.prototype.forEach.call(text, function (ch, i) {
+          ctx.fillText(ch, cursor + widths[i] / 2, y);
+          cursor += widths[i] + spacing;
         });
+      }
+      // 近景烟花在两侧低空大面积绽放，远景烟花在顶部小而暗，拉开空间层次。
+      function launch(t) {
+        var far = random() < .35, left = random() < .5;
+        rockets.push({ x: far ? 70 + random() * 460 : left ? 30 + random() * 110 : 460 + random() * 110, y: far ? 190 : H,
+          target: far ? 30 + random() * 45 : 60 + random() * 100, speed: 170 + random() * 40, far: far,
+          color: gold[Math.floor(random() * gold.length)], trail: [] });
+        nextLaunch = t + .25 + random() * .5;
+      }
+      function explode(rocket) {
+        var ring = random() < .2, count = rocket.far ? 36 : ring ? 44 : 90 + Math.floor(random() * 40), palette = random() < .45 ? red : gold;
+        var particles = [];
+        for (var i = 0; i < count; i++) {
+          var angle = i / count * tau + (random() - .5) * .1;
+          var speed = (rocket.far ? 30 + random() * 30 : ring ? 110 : 60 + random() * 90) * (.9 + random() * .2);
+          particles.push({ x: rocket.x, y: rocket.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+            life: 1, decay: .3 + random() * .15, size: rocket.far ? .8 + random() * .8 : 1.5 + random() * 1.6, color: palette[i % palette.length] });
+        }
+        fireworks.push({ particles: particles, x: rocket.x, y: rocket.y, color: rocket.color, ring: 0, far: rocket.far });
+      }
+      function paint(t) {
+        var dt = Math.min(.06, Math.max(0, t - lastTime));
+        lastTime = t;
+        if (t >= nextLaunch) launch(t);
+        ctx.clearRect(0, 0, W, H);
         ctx.globalCompositeOperation = 'lighter';
-        particles.forEach(function (p,i) {
-          var angle = p.a + t * .35, z = Math.sin(angle);
-          var x = 300 + p.r * Math.cos(angle), y = 55 + p.h * 286 + p.r * z * .16;
-          var light = (.64 + .32*z) * (.8 + .2*Math.sin(i + t*2));
-          ctx.fillStyle = p.color;
-          ctx.globalAlpha = light * .09; ctx.beginPath(); ctx.arc(x,y,p.size*2.8,0,tau); ctx.fill();
-          ctx.globalAlpha = light; ctx.beginPath(); ctx.arc(x,y,p.size,0,tau); ctx.fill();
+        stars.forEach(function (s) {
+          ctx.globalAlpha = .14 + .14 * Math.sin(t * 1.3 + s.p);
+          ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, tau); ctx.fill();
+        });
+        rockets = rockets.filter(function (rocket) {
+          rocket.trail.push({ x: rocket.x, y: rocket.y });
+          if (rocket.trail.length > 7) rocket.trail.shift();
+          rocket.y -= rocket.speed * dt;
+          ctx.strokeStyle = rocket.color; ctx.lineWidth = 1.2; ctx.globalAlpha = .4;
+          ctx.beginPath(); rocket.trail.forEach(function (point, i) { i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y); }); ctx.stroke();
+          ctx.fillStyle = '#fff6d6'; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(rocket.x, rocket.y, 1.6, 0, tau); ctx.fill();
+          if (rocket.y <= rocket.target) { explode(rocket); return false; }
+          return true;
+        });
+        fireworks = fireworks.filter(function (firework) {
+          firework.ring = Math.min(1, firework.ring + dt * 4);
+          var far = firework.far;
+          // 绽放瞬间的光晕，随外圈扩散迅速熄灭，代替生硬的描边圆。
+          if (firework.ring < 1) {
+            var glow = ctx.createRadialGradient(firework.x, firework.y, 0, firework.x, firework.y, 14 + firework.ring * 36);
+            glow.addColorStop(0, 'rgba(255,240,200,' + (.6 * (1 - firework.ring)).toFixed(3) + ')');
+            glow.addColorStop(1, 'rgba(255,200,120,0)');
+            ctx.fillStyle = glow; ctx.globalAlpha = 1;
+            ctx.beginPath(); ctx.arc(firework.x, firework.y, 14 + firework.ring * 36, 0, tau); ctx.fill();
+          }
+          ctx.lineCap = 'round';
+          firework.particles = firework.particles.filter(function (p) {
+            var px = p.x, py = p.y;
+            p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 22 * dt; p.vx *= .955; p.vy *= .955; p.life -= dt * p.decay;
+            if (p.life <= 0) return false;
+            var fade = p.life * p.life, size = p.size * (.4 + p.life * .6);
+            // 主体是拖尾：线段沿着这一帧的位移向后延长，尾端随速度减慢自然收短。
+            ctx.strokeStyle = p.color; ctx.lineWidth = size; ctx.globalAlpha = fade * (far ? .65 : 1);
+            ctx.beginPath(); ctx.moveTo(px - (p.x - px) * 1.4, py - (p.y - py) * 1.4); ctx.lineTo(p.x, p.y); ctx.stroke();
+            if (p.life > .35) {
+              ctx.fillStyle = '#fff8e0'; ctx.globalAlpha = fade * (far ? .5 : .9);
+              ctx.beginPath(); ctx.arc(p.x, p.y, size * .45, 0, tau); ctx.fill();
+            }
+            return true;
+          });
+          return firework.particles.length > 0;
         });
         ctx.globalCompositeOperation = 'source-over';
-        ctx.save(); ctx.translate(300,39); ctx.globalAlpha = .88 + .12*Math.sin(t*2);
-        ctx.shadowColor = '#ffc354'; ctx.shadowBlur = 22; ctx.fillStyle = '#ffe7a2'; ctx.beginPath();
-        for (var i=0; i<10; i++) {
-          var a = i*tau/10, r = i%2 ? 9 : 21;
-          ctx.lineTo(r*Math.sin(a),-r*Math.cos(a));
+        // 年份按“浮现—停留—淡出—留白”循环，祝福语常驻，留白时画面仍有主体。
+        var cycle = (t + .6) % 6, ease = function (v) { return v * v * (3 - 2 * v); };
+        var alpha = cycle < 1 ? ease(cycle) : cycle < 3.4 ? 1 : cycle < 5.5 ? 1 - ease((cycle - 3.4) / 2.1) : 0;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        if (alpha > 0) {
+          var rise = 1 - alpha, scale = 1 + rise * .05;
+          ctx.save(); ctx.globalAlpha = alpha;
+          ctx.translate(300, 150 - rise * 10); ctx.scale(scale, scale);
+          ctx.font = '700 104px Georgia, "Times New Roman", serif';
+          ctx.shadowColor = 'rgba(255,190,90,.8)'; ctx.shadowBlur = 24;
+          var fill = ctx.createLinearGradient(0, -40, 0, 40);
+          fill.addColorStop(0, '#fff8dc'); fill.addColorStop(.55, '#f5c553'); fill.addColorStop(1, '#c88a26');
+          ctx.fillStyle = fill; tracked('2027', 0, 0, 6); ctx.restore();
         }
-        ctx.fill(); ctx.restore();
+        ctx.strokeStyle = '#d9a84a'; ctx.lineWidth = 1; ctx.globalAlpha = .8;
+        ctx.beginPath(); ctx.moveTo(222, 234); ctx.lineTo(292, 234); ctx.moveTo(308, 234); ctx.lineTo(378, 234); ctx.stroke();
+        ctx.fillStyle = '#f3c85c'; ctx.beginPath(); ctx.moveTo(300, 229); ctx.lineTo(305, 234); ctx.lineTo(300, 239); ctx.lineTo(295, 234); ctx.closePath(); ctx.fill();
+        ctx.font = '600 26px "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif';
+        ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 6; ctx.fillStyle = '#f8dd9a'; ctx.globalAlpha = .95;
+        tracked('元旦快乐', 300, 270, 12);
+        ctx.shadowBlur = 0; ctx.globalAlpha = .55; ctx.fillStyle = '#f0c070';
+        ctx.font = '11px Georgia, "Times New Roman", serif'; tracked('HAPPY NEW YEAR', 300, 304, 4);
+        ctx.globalAlpha = 1;
       }
       var motion = matchMedia('(prefers-reduced-motion: reduce)'), visible = false, timer, frame = 0;
       function sync() {
@@ -390,7 +463,7 @@
         if (visible && !document.hidden && !motion.matches) timer = setInterval(function () { paint(++frame / 24); }, 1000 / 24);
       }
       paint(0);
-      new IntersectionObserver(function (entries) { visible = entries[entries.length-1].isIntersecting; sync(); }).observe(canvas);
+      new IntersectionObserver(function (entries) { visible = entries[entries.length - 1].isIntersecting; sync(); }).observe(canvas);
       motion.addEventListener('change', sync);
       document.addEventListener('visibilitychange', sync);
     }
@@ -471,7 +544,7 @@
         item.innerHTML = icon('clock') + '<span class="local-time"></span>';
         meta.appendChild(item);
         sidebarEl.appendChild(meta);
-        updateChristmas();
+        updateNewYear();
         tickClock();
       }
     }

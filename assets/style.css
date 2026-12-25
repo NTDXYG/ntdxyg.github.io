@@ -1154,25 +1154,25 @@ p { text-wrap: pretty; }
 
 @media screen {
   .side-meta { margin-top: 10px; padding-top: 8px; }
-  .sidebar .christmas-card {
+  .sidebar .new-year-card {
     grid-column: 1 / -1;
     margin-top: 8px;
     padding: 0;
     overflow: hidden;
-    background: #071925;
+    background: #2a060f;
   }
-  .christmas-card canvas {
+  .new-year-card canvas {
     display: block; width: 100%; height: auto; max-height: clamp(128px, 23vh, 215px); object-fit: contain;
-    background: radial-gradient(ellipse at 50% 87%, #155049 0%, transparent 46%), radial-gradient(ellipse at top, #213444, #071925 78%);
+    background: radial-gradient(ellipse at 50% 37%, rgba(255,150,70,.26) 0%, transparent 52%), linear-gradient(180deg, #6b1220 0%, #4a0c18 46%, #2a060f 100%);
   }
-  .holiday-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 9px 5px 14px; color: #fae7bd; font: 500 12px/1.4 var(--sans); font-variant-numeric: tabular-nums; }
+  .holiday-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 4px 9px 5px 14px; color: #f6d89a; font: 500 12px/1.4 var(--sans); font-variant-numeric: tabular-nums; }
   .holiday-bar button { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 1px solid #ffffff38; border-radius: 50%; background: #ffffff0b; color: #e5eff5; cursor: pointer; }
   .holiday-bar button:is(:hover,:focus-visible) { border-color: #ffe0a0; }
   .holiday-bar button[aria-pressed="true"] { color: #122b30; background: #ffe0a0; }
   .holiday-bar svg { width: 17px; height: 17px; }
   .holiday-bar [aria-pressed="true"] .mute { display: none; }
 }
-@media print { .christmas-card { display: none !important; } }
+@media print { .new-year-card { display: none !important; } }
 
 /* Screen presentation stays independent of the compact CV print layout. */
 @media screen {
